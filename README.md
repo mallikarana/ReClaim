@@ -25,28 +25,26 @@ Browser ──► Filters (security headers → login check → CSRF)
         ──► DAOs (JDBC, PreparedStatement) ──► MySQL
 JSP views + JSTL + tag files render JavaBeans passed by the controllers.
 ```
-See [CLAUDE.md](CLAUDE.md) for the package layout, conventions and the matching rules.
+See [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) for the package layout, conventions and the matching rules.
 
 ## Prerequisites
 - JDK 17 or newer
-- MySQL 8 or MariaDB 10.4+ (XAMPP works)
+- MariaDB 10.4 programs (from XAMPP), used with an independent database instance on port 3400
 - Apache Tomcat 10.1 (the scripts expect a portable copy in `.tools/apache-tomcat-10.1.60`)
 - Maven 3.9 (standalone or IntelliJ's bundled copy)
 
 ## Setup (first time)
-1. Start MySQL (XAMPP Control Panel → MySQL → Start).
-2. Create the schema and load the demo data:
-   ```bash
-   scripts\setup-database.cmd sample
-   ```
-3. Create the application's DB account: edit the password in `database/create_app_user.sql`, then run it as root.
-4. Copy `src/main/resources/db.properties.example` to `db.properties` and enter the same password.
+Follow **Part 13 of [docs/ReClaim_Team_Guide.md](docs/ReClaim_Team_Guide.md)**. It creates the database instance in
+`.tools/mariadb-3400`, the schema, the restricted application account and your local `db.properties`.
+
+Do not start XAMPP's MySQL or Tomcat for ReClaim. Never share the `.tools` folder or `db.properties`;
+to share the project, use `git archive --format=zip -o ..\ReClaim-share.zip HEAD`.
 
 ## Run
 ```bash
 scripts\run.cmd
 ```
-Then open **http://localhost:8080/reclaim/**. Stop Tomcat with `scripts\stop.cmd`.
+Then open **http://localhost:8080/reclaim/**. Stop Tomcat and the database with `scripts\stop.cmd`.
 
 Run the unit tests only:
 ```bash
@@ -69,7 +67,7 @@ Password for all: `Demo@2026`
 5. **Report Found**: "HP laptop charger", category *Laptop / Tablet*, Grey, Academic Block, today.
    It matches the charger Mallika lost.
 6. Show **My Reports** (match counts, status buttons), **Browse** (filters and search) and **Matches**.
-7. Show the rows in MySQL (phpMyAdmin → `reclaim_db` → `items`, `users`: passwords are hashed).
+7. Show the rows in the database from the command prompt (Team Guide, Part 15): passwords are stored only as hashes.
 8. **Log out**, try opening `/dashboard` (you're redirected to login), then **log in** again.
 
 ## Project structure

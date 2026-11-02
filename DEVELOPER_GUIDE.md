@@ -14,7 +14,7 @@ faculty. Prefer simple, explicit, well-commented code over clever abstractions.
 - Java 17+ (compiled with `--release 17`; developed on JDK 21)
 - Jakarta Servlet 6.0 + JSP 3.1 + JSTL 3.0 (**`jakarta.*` only, never `javax.servlet`**)
 - Apache Tomcat **10.1** (portable copy in `.tools/`, git-ignored)
-- JDBC with MySQL Connector/J 8.4 against MySQL 8 / MariaDB 10.4 (XAMPP)
+- JDBC with MySQL Connector/J 8.4 against MariaDB 10.4: programs from XAMPP, independent instance on port 3400 in `.tools/mariadb-3400`
 - Maven (WAR packaging), JUnit 5
 - Plain HTML/CSS/JS, no CSS framework or CDN, so the app works offline
 
@@ -85,12 +85,14 @@ Pairs scoring ≥ 40 are potential matches (High ≥ 75, Medium ≥ 55, Low ≥ 
 Helper scripts are in `scripts/` (Windows `.cmd`); paths are set in `scripts/config.cmd`.
 - `scripts\setup-database.cmd [sample]`: create schema (+ demo data)
 - `scripts\build.cmd`: `mvn clean package` (runs the unit tests) → `target/reclaim.war`
-- `scripts\run.cmd`: start MySQL if needed, build, deploy to Tomcat, start Tomcat → http://localhost:8080/reclaim/
-- `scripts\stop.cmd`: stop Tomcat
+- `scripts\run.cmd`: start the port 3400 database if needed, build, deploy to Tomcat, start Tomcat, wait for the app → http://localhost:8080/reclaim/
+- `scripts\stop.cmd`: stop Tomcat, then shut the database down gracefully
+- Never start MySQL on `C:\xampp\mysql\data`; it is damaged and kept untouched. Setup and restore steps: `docs/ReClaim_Team_Guide.md`, Part 13.
 - Maven is not on PATH on the dev machine; IntelliJ's bundled Maven is used
   (`C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2023.3.2\plugins\maven\lib\maven3\bin\mvn.cmd`).
 - DB credentials: `src/main/resources/db.properties` (git-ignored; copy `db.properties.example`).
   The app connects as the least-privilege `reclaim_app` user (`database/create_app_user.sql`), never as root.
+- Admin login: `.tools/mariadb-3400/admin.cnf` (git-ignored, private), read by the scripts with `--defaults-file`. Passwords never go in scripts.
 - In sandboxed shells, Tomcat needs `CATALINA_OPTS=-Djdk.net.unixdomain.tmpdir=<tomcat>\temp`
   (already set in `scripts/config.cmd`). Otherwise the NIO connector fails with "Unable to establish loopback connection".
 
