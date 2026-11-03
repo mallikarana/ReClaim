@@ -63,25 +63,35 @@
 
     // Browser-side validation: show the native hints, focus the first invalid field.
     // "Publish as incomplete" skips it: the server checks the minimum details.
+    // If the only invalid fields are hidden, the browser could not point at them and the
+    // button would seem dead, so the form is sent and the server reports what is missing.
     document.querySelectorAll('form[data-validate]').forEach(function (form) {
         form.addEventListener('submit', function (e) {
             var partial = e.submitter && e.submitter.hasAttribute('data-partial-submit');
             if (!partial && !form.checkValidity()) {
-                e.preventDefault();
-                form.reportValidity();
-                return;
+                var visible = Array.prototype.some.call(form.elements, function (f) {
+                    return f.willValidate && !f.checkValidity() && f.getClientRects().length > 0;
+                });
+                if (visible) {
+                    e.preventDefault();
+                    form.reportValidity();
+                    return;
+                }
             }
-            var submit = form.querySelector('button[type=submit]');
+            var submit = e.submitter || form.querySelector('button[type=submit]');
             if (submit) {
                 // Prevent double submission
-                setTimeout(function () { submit.disabled = true; }, 0);
+                setTimeout(function () { submit.disabled = true; submit.setAttribute('data-busy', ''); }, 0);
             }
         });
     });
 
-    // Re-enable submit buttons when the page is restored with the Back button
+    // Re-enable a button disabled above when the page is restored with the Back button
     window.addEventListener('pageshow', function () {
-        document.querySelectorAll('form[data-validate] button[type=submit]').forEach(function (b) { b.disabled = false; });
+        document.querySelectorAll('form[data-validate] button[data-busy]').forEach(function (b) {
+            b.disabled = false;
+            b.removeAttribute('data-busy');
+        });
     });
 
     // Character counter for textareas

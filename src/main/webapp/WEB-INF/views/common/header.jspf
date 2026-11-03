@@ -8,7 +8,7 @@
     <meta name="description" content="ReClaim - the Lost &amp; Found platform for Graphic Era University">
     <title><c:out value="${pageTitle}"/> · ReClaim</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/img/logo.svg">
-    <link rel="stylesheet" href="${ctx}/assets/css/style.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=${applicationScope.assetVersion}">
 </head>
 <body class="${empty bodyClass ? '' : bodyClass}">
 <header class="navbar">

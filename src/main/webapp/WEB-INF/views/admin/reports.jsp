@@ -19,7 +19,7 @@
             </select>
             <select name="location" aria-label="Location" data-autosubmit>
                 <option value="">All locations</option>
-                <ui:locationOptions selected="${filter.location.name}" includeLegacy="${true}"/>
+                <ui:locationOptions selected="${filter.location.name}" filter="${true}"/>
             </select>
             <select name="status" aria-label="Status" data-autosubmit>
                 <option value="ALL" ${statusParam == 'ALL' ? 'selected' : ''}>Any status</option>

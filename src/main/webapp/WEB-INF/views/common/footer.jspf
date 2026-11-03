@@ -9,6 +9,6 @@
         <div class="footer__meta">MCA Major Project · Team Vision</div>
     </div>
 </footer>
-<script src="${ctx}/assets/js/app.js"></script>
+<script src="${ctx}/assets/js/app.js?v=${applicationScope.assetVersion}"></script>
 </body>
 </html>

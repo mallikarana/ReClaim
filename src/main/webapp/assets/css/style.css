@@ -425,6 +425,7 @@ section.card, aside.card { padding: 24px; }
 .dropzone__preview { max-height: 260px; width: auto; object-fit: contain; pointer-events: none; }
 .dropzone.has-file .dropzone__empty { display: none; }
 .form-actions--sticky { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 30%); padding: 18px 0 8px; margin: 0; }
+.form-actions [data-submit-label] { order: 1; }
 
 /* Item detail */
 .back-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 14px; color: var(--muted); }

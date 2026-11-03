@@ -102,10 +102,10 @@
                     </select>
                     <c:if test="${not empty errors.location}"><p class="field__error"><c:out value="${errors.location}"/></p></c:if>
                 </div>
-                <div class="field field--full ${not empty errors.locationSpecified ? 'has-error' : ''}" data-location-detail>
-                    <label for="locationSpecified"><span data-location-detail-label>Specify the place</span> <span class="req">*</span></label>
+                <div class="field field--full ${not empty errors.locationSpecified ? 'has-error' : ''}" data-location-detail ${empty locationDetailHint ? 'hidden' : ''}>
+                    <label for="locationSpecified"><span data-location-detail-label><c:out value="${empty locationDetailHint ? 'Specify the place' : locationDetailHint}"/></span> <span class="req">*</span></label>
                     <input type="text" id="locationSpecified" name="locationSpecified" value="${fn:escapeXml(form.locationSpecified)}"
-                           minlength="2" maxlength="100" placeholder="e.g. name of the hostel">
+                           minlength="2" maxlength="100" placeholder="e.g. name of the hostel" ${empty locationDetailHint ? 'disabled' : 'required'}>
                     <c:if test="${not empty errors.locationSpecified}"><p class="field__error"><c:out value="${errors.locationSpecified}"/></p></c:if>
                 </div>
                 <div class="field ${not empty errors.incidentDate ? 'has-error' : ''}">
@@ -180,7 +180,7 @@
             </div>
             <div class="field ${not empty errors.privateDetails ? 'has-error' : ''}">
                 <label for="privateDetails">Details only the owner would know <span class="optional">(optional, recommended)</span></label>
-                <textarea id="privateDetails" name="privateDetails" rows="3" maxlength="1000"
+                <textarea id="privateDetails" name="privateDetails" rows="3" maxlength="1000" ${isLost ? '' : 'disabled'}
                           placeholder="e.g. a scratch on the back near the camera, the lock-screen photo, the last 4 digits of the serial number"><c:out value="${form.privateDetails}"/></textarea>
                 <c:if test="${not empty errors.privateDetails}"><p class="field__error"><c:out value="${errors.privateDetails}"/></p></c:if>
             </div>
@@ -198,9 +198,9 @@
             <div class="field ${not empty errors.finderHandover ? 'has-error' : ''}">
                 <span class="label">Have you handed the item over? <span class="req">*</span></span>
                 <div class="choice-row" role="radiogroup" aria-label="Handover">
-                    <label class="choice"><input type="radio" name="finderHandover" value="NOT_YET" ${form.finderHandover == 'NOT_YET' ? 'checked' : ''} required data-handover-choice>
+                    <label class="choice"><input type="radio" name="finderHandover" value="NOT_YET" ${form.finderHandover == 'NOT_YET' ? 'checked' : ''} required ${isLost ? 'disabled' : ''} data-handover-choice>
                         <span>Not yet <small>I still have it and will hand it in</small></span></label>
-                    <label class="choice"><input type="radio" name="finderHandover" value="HANDED_OVER" ${form.finderHandover == 'HANDED_OVER' ? 'checked' : ''} required data-handover-choice>
+                    <label class="choice"><input type="radio" name="finderHandover" value="HANDED_OVER" ${form.finderHandover == 'HANDED_OVER' ? 'checked' : ''} required ${isLost ? 'disabled' : ''} data-handover-choice>
                         <span>Yes, I handed it over <small>to the Lost &amp; Found / Administration office</small></span></label>
                 </div>
                 <c:if test="${not empty errors.finderHandover}"><p class="field__error"><c:out value="${errors.finderHandover}"/></p></c:if>
@@ -237,13 +237,15 @@
 
         <div class="form-actions form-actions--sticky">
             <a href="${ctx}${isEdit ? '/item?id=' += editing.id : '/dashboard'}" class="btn btn--ghost">Cancel</a>
-            <button type="submit" name="submitMode" value="partial" class="btn btn--secondary" data-show-for="FOUND" ${isLost ? 'hidden' : ''}
-                    data-partial-submit title="Publish now with the details you have, and complete the rest later">
-                <ui:icon name="clock" size="16"/> ${isEdit ? 'Save, still incomplete' : 'Publish as incomplete'}
-            </button>
+            <%-- The complete-report button comes first in the page, so pressing Enter in a field uses it
+                 (browsers submit with the first submit button); CSS shows it last. --%>
             <button type="submit" name="submitMode" value="full" class="btn btn--primary btn--lg" data-submit-label
                     data-lost="Submit lost report" data-found="${isEdit ? 'Save complete report' : 'Submit found report'}">
                 ${isEdit ? 'Save complete report' : (isLost ? 'Submit lost report' : 'Submit found report')}
+            </button>
+            <button type="submit" name="submitMode" value="partial" class="btn btn--secondary" data-show-for="FOUND" ${isLost ? 'hidden disabled' : ''}
+                    data-partial-submit title="Publish now with the details you have, and complete the rest later">
+                <ui:icon name="clock" size="16"/> ${isEdit ? 'Save, still incomplete' : 'Publish as incomplete'}
             </button>
         </div>
         <p class="field__hint form-foot" data-show-for="FOUND" ${isLost ? 'hidden' : ''}>

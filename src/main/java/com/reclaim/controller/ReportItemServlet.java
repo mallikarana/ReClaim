@@ -106,6 +106,8 @@ public class ReportItemServlet extends HttpServlet {
         request.setAttribute("today", LocalDate.now().toString());
         request.setAttribute("minDate", LocalDate.now().minusDays(ItemService.MAX_AGE_DAYS).toString());
         request.setAttribute("locationGroups", CampusLocation.grouped());
+        CampusLocation chosen = CampusLocation.fromString(form.getLocation());
+        request.setAttribute("locationDetailHint", chosen != null && chosen.isNeedsDetail() ? chosen.getDetailHint() : null);
         WebUtil.render(request, response, "items/report");
     }
 

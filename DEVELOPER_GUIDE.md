@@ -126,6 +126,12 @@ then the claim row, and re-checks inside the transaction, so two administrators 
 Filters decide by `WebUtil.appPath(request)` (servlet path + path info), never by the raw request URI: Tomcat serves
 `/assets/../items` and `/assets/..;/items` as `/items`, so a raw-URI check could skip login and CSRF checks.
 
+Static files: `app.js` and `style.css` are linked with `?v=` + a fingerprint of their contents (`assetVersion`,
+set in `AppContextListener`) and served with `Cache-Control: no-cache`, so browsers never run an old script
+against new pages. Forms must be valid as the server sends them: fields that are hidden for the current
+report type are rendered `disabled` in the JSP, not only by `app.js`. Browse and admin filters show only the
+grouped GEU locations (`<ui:locationOptions filter="${true}"/>`); older zones remain valid for stored reports.
+
 Database changes are in `database/migrations/002_phase3.sql` (add-only, repeatable, MariaDB syntax).
 Optional ideas not built are listed in `docs/Phase_III_Improvement_Recommendations.md`; don't build them without approval.
 
