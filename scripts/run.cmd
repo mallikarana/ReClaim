@@ -16,10 +16,15 @@ if not exist "%DB_ADMIN_CNF%" (
     echo Set up the database instance first. See docs\ReClaim_Team_Guide.md, Part 13.
     goto fail
 )
-netstat -an | "%FINDSTR%" /R /C:":%DB_PORT% .*LISTENING" >nul
-if not errorlevel 1 goto db_wait
-
-rem The port is closed, but the database may still be starting or shutting down.
+rem Already running? Decided by logging in and by the server's own process, not by
+rem netstat: Windows can list a port as LISTENING for a while after the server exits.
+call :db_is_ours
+if not errorlevel 1 goto db_ok
+if defined RUNNING_DATADIR (
+    echo ERROR: Another database is using port %DB_PORT%: %RUNNING_DATADIR%
+    echo Stop it first. This script only starts and uses this project's own database.
+    goto fail
+)
 call :db_process_alive
 if not errorlevel 1 (
     echo       The database process already exists. Waiting for it, not starting a second one.
@@ -51,16 +56,17 @@ rem or hidden), table files can take them over and log lines are written into th
 rem Here stdin, stdout and stderr are real files, and cmd.exe keeps the console alive.
 start "ReClaim Database" /min cmd /c ""%MYSQL_BIN%\mysqld.exe" --defaults-file="%DB_INI%" --standalone <nul >>"%DB_LAUNCH_LOG%" 2>&1"
 
-rem Logging in, on the right port and data directory, proves this really is our database.
+rem Logging in and finding this project's own data directory proves this really is our database.
 :db_wait
 set /a TRIES=0
 :db_try
-"%MYSQL_BIN%\mysql.exe" --defaults-file="%DB_ADMIN_CNF%" --connect-timeout=2 -N -e "SELECT @@port, @@datadir" 2>nul | "%FINDSTR%" /I /R /C:"^%DB_PORT%.*mariadb-3400" >nul
+call :db_is_ours
 if not errorlevel 1 goto db_ok
 set /a TRIES+=1
 if %TRIES% geq 30 (
     echo ERROR: Could not log in to the ReClaim database on port %DB_PORT%.
-    echo Either it failed to start, or another program is using that port.
+    echo Either it failed to start, or another program or database is using that port.
+    if defined RUNNING_DATADIR echo The database on that port uses a different data directory: %RUNNING_DATADIR%
     echo Check the log: %DB_LOG%
     goto fail
 )
@@ -105,12 +111,18 @@ if errorlevel 1 (
     goto fail
 )
 
-netstat -an | "%FINDSTR%" /R /C:":8080 .*LISTENING" >nul
-if errorlevel 1 (
-    call "%CATALINA_HOME%\bin\startup.bat"
-) else (
-    echo       Port 8080 is already in use. Using the Tomcat that is running.
+call :tomcat_running
+if not errorlevel 1 (
+    echo       Tomcat is already running. It picks up the new reclaim.war by itself.
+    goto app_wait
 )
+netstat -an | "%FINDSTR%" /R /C:":8080 .*LISTENING" >nul
+if not errorlevel 1 (
+    echo ERROR: Port 8080 is used by another program, such as XAMPP's Tomcat. Stop it and try again.
+    goto fail
+)
+call "%CATALINA_HOME%\bin\startup.bat"
+:app_wait
 
 rem Only report success when the application itself answers.
 set /a TRIES=0
@@ -147,4 +159,18 @@ set "DB_RUNNING_PID="
 if not exist "%DB_PID%" exit /b 1
 set /p DB_RUNNING_PID=<"%DB_PID%"
 "%TASKLIST%" /FI "PID eq %DB_RUNNING_PID%" /FI "IMAGENAME eq mysqld.exe" /NH 2>nul | "%FINDSTR%" /I "mysqld.exe" >nul
+exit /b %errorlevel%
+
+rem Succeeds if the database answering on the port is this project's own instance,
+rem by comparing its data directory with DB_DATADIR.
+:db_is_ours
+set "RUNNING_DATADIR="
+for /f "delims=" %%D in ('call "%MYSQL_BIN%\mysql.exe" --defaults-file^="%DB_ADMIN_CNF%" --connect-timeout^=2 -N -r -e "SELECT @@datadir" 2^>nul') do set "RUNNING_DATADIR=%%D"
+if /I "%RUNNING_DATADIR%"=="%DB_DATADIR%\" exit /b 0
+exit /b 1
+
+rem Succeeds if this project's own Tomcat (java.exe started from CATALINA_HOME) is running.
+rem The process is checked, not the port: Windows does not always list a port as LISTENING.
+:tomcat_running
+"%POWERSHELL%" -NoProfile -Command "if (Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { $_.CommandLine -like '*%CATALINA_HOME%*' }) { exit 0 } else { exit 1 }" >nul 2>nul
 exit /b %errorlevel%

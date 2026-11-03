@@ -49,11 +49,14 @@
                             <div class="report-row__badges">
                                 <span class="badge badge--${it.lost ? 'lost' : 'found'}">${it.type.label}</span>
                                 <span class="badge badge--status-${it.status}">${it.status.label}</span>
+                                <c:if test="${not it.complete}"><span class="badge badge--incomplete">Incomplete</span></c:if>
+                                <c:if test="${it.found and it.custodyVerified}"><span class="badge badge--custody">At the office</span></c:if>
+                                <c:if test="${it.handoverPending and it.open}"><span class="badge badge--pending">Awaiting official handover</span></c:if>
                             </div>
                             <a class="report-row__title" href="${ctx}/item?id=${it.id}"><c:out value="${it.title}"/></a>
                             <p class="report-row__meta">
                                 <span><ui:icon name="tag" size="13"/> ${it.category.label}</span>
-                                <span><ui:icon name="map-pin" size="13"/> ${it.location.label}</span>
+                                <span><ui:icon name="map-pin" size="13"/> <c:out value="${it.locationDisplay}"/></span>
                                 <span><ui:icon name="calendar" size="13"/> ${it.incidentDateFormatted}</span>
                                 <span class="muted">Reported ${it.createdAgo}</span>
                             </p>
@@ -66,17 +69,22 @@
                                 <c:when test="${it.open}"><span class="match-chip match-chip--none">No matches yet</span></c:when>
                             </c:choose>
                             <div class="report-row__actions">
-                                <c:if test="${it.open}">
+                                <c:if test="${it.found and it.open and not it.custodyVerified}">
+                                    <a href="${ctx}/report/edit?id=${it.id}" class="btn btn--primary btn--xs"><ui:icon name="edit" size="13"/> ${it.complete ? 'Edit' : 'Complete'}</a>
+                                </c:if>
+                                <c:if test="${it.open and it.lost}">
                                     <form action="${ctx}/item/status" method="post" class="inline-form">
                                         <ui:csrf/><input type="hidden" name="id" value="${it.id}"><input type="hidden" name="status" value="RESOLVED"><input type="hidden" name="back" value="my-reports">
                                         <button class="btn btn--found btn--xs" type="submit" title="Mark as resolved"><ui:icon name="check" size="13"/> Resolved</button>
                                     </form>
+                                </c:if>
+                                <c:if test="${it.open and not (it.found and it.custodyVerified)}">
                                     <form action="${ctx}/item/status" method="post" class="inline-form" data-confirm="Close this report? It will no longer be matched.">
                                         <ui:csrf/><input type="hidden" name="id" value="${it.id}"><input type="hidden" name="status" value="CLOSED"><input type="hidden" name="back" value="my-reports">
                                         <button class="btn btn--ghost btn--xs" type="submit" title="Close report"><ui:icon name="x-circle" size="13"/> Close</button>
                                     </form>
                                 </c:if>
-                                <c:if test="${not it.open}">
+                                <c:if test="${it.status == 'CLOSED' or (it.lost and not it.open)}">
                                     <form action="${ctx}/item/status" method="post" class="inline-form">
                                         <ui:csrf/><input type="hidden" name="id" value="${it.id}"><input type="hidden" name="status" value="OPEN"><input type="hidden" name="back" value="my-reports">
                                         <button class="btn btn--secondary btn--xs" type="submit"><ui:icon name="refresh" size="13"/> Re-open</button>

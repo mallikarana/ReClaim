@@ -22,9 +22,9 @@ import java.util.Map;
  */
 public class MatchingService {
 
-    /** Highest score first; ties broken by the most recent report. */
-    private static final Comparator<Match> BEST_FIRST =
-            Comparator.comparingInt(Match::getScore).reversed()
+    /** Highest uncapped score first; ties broken by the most recent report. */
+    static final Comparator<Match> BEST_FIRST =
+            Comparator.comparingInt(Match::getUncappedScore).reversed()
                     .thenComparing(m -> Math.max(m.getLostItem().getId(), m.getFoundItem().getId()),
                             Comparator.reverseOrder());
 
@@ -40,9 +40,12 @@ public class MatchingService {
         this.scorer = scorer;
     }
 
-    /** Potential matches for a single report, best first. Empty if the report is not OPEN. */
+    /**
+     * Potential matches for a single report, best first. Empty if the report is
+     * not OPEN, or is an incomplete Found report that cannot be matched yet.
+     */
     public List<Match> findMatchesFor(Item item) {
-        if (item == null || !item.isOpen()) {
+        if (item == null || !item.isOpen() || !item.isMatchable()) {
             return Collections.emptyList();
         }
         List<Item> candidates = itemDAO.findOpenByType(item.getType().opposite());
@@ -53,7 +56,7 @@ public class MatchingService {
     public List<Match> findMatchesForUser(int userId) {
         List<Item> myOpenItems = new ArrayList<>();
         for (Item item : itemDAO.findByUser(userId)) {
-            if (item.isOpen()) myOpenItems.add(item);
+            if (item.isOpen() && item.isMatchable()) myOpenItems.add(item);
         }
         if (myOpenItems.isEmpty()) {
             return Collections.emptyList();
@@ -80,11 +83,14 @@ public class MatchingService {
         return counts;
     }
 
-    private List<Match> scoreAgainst(Item item, List<Item> candidates) {
+    List<Match> scoreAgainst(Item item, List<Item> candidates) {
         List<Match> matches = new ArrayList<>();
         for (Item candidate : candidates) {
             if (candidate.getUserId() == item.getUserId() || candidate.getType() == item.getType()) {
                 continue; // never match a user with themselves, nor lost-with-lost
+            }
+            if (!candidate.isMatchable()) {
+                continue; // incomplete Found report without the details matching needs
             }
             Match match = scorer.score(item, candidate);
             if (scorer.isPotentialMatch(match)) {

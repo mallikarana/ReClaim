@@ -1,0 +1,20 @@
+<%-- Table of audit-log rows in the "audit" request attribute. --%>
+<c:choose>
+    <c:when test="${empty audit}"><div class="empty card"><p class="muted">No administrative actions recorded yet.</p></div></c:when>
+    <c:otherwise>
+        <div class="card table-wrap"><table class="table">
+            <thead><tr><th>When</th><th>Administrator</th><th>Action</th><th>On</th><th>Details</th></tr></thead>
+            <tbody>
+            <c:forEach var="a" items="${audit}">
+                <tr><td class="nowrap">${a.at}</td><td><c:out value="${a.actor}"/></td><td><code>${a.action}</code></td>
+                    <td class="nowrap">
+                        <c:choose>
+                            <c:when test="${a.entity == 'ITEM'}"><a href="${ctx}/admin/item?id=${a.entityId}">Report #${a.entityId}</a></c:when>
+                            <c:when test="${a.entity == 'CLAIM'}"><a href="${ctx}/admin/claim?id=${a.entityId}">Claim #${a.entityId}</a></c:when>
+                            <c:otherwise>User #${a.entityId}</c:otherwise>
+                        </c:choose></td>
+                    <td class="small"><c:out value="${a.details}"/></td></tr>
+            </c:forEach>
+            </tbody></table></div>
+    </c:otherwise>
+</c:choose>

@@ -41,6 +41,7 @@ public class AppContextListener implements ServletContextListener {
         ctx.setAttribute("categories", Collections.unmodifiableList(java.util.List.of(Category.values())));
         ctx.setAttribute("colours", Collections.unmodifiableList(java.util.List.of(Colour.values())));
         ctx.setAttribute("locations", Collections.unmodifiableList(java.util.List.of(CampusLocation.values())));
+        ctx.setAttribute("locationGroups", CampusLocation.grouped());
         ctx.setAttribute("statuses", Collections.unmodifiableList(java.util.List.of(ItemStatus.values())));
         ctx.setAttribute("userTypes", Collections.unmodifiableList(java.util.List.of(UserType.values())));
 

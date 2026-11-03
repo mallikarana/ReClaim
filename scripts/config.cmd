@@ -26,6 +26,7 @@ set "DB_INI=%RECLAIM_ROOT%\.tools\mariadb-3400\my.ini"
 rem Admin login file (git-ignored, private). The password is only ever kept in this file.
 set "DB_ADMIN_CNF=%RECLAIM_ROOT%\.tools\mariadb-3400\admin.cnf"
 set "DB_LOG=%RECLAIM_ROOT%\.tools\mariadb-3400\data\mariadb-3400.err"
+set "DB_DATADIR=%RECLAIM_ROOT%\.tools\mariadb-3400\data"
 set "DB_PID=%RECLAIM_ROOT%\.tools\mariadb-3400\data\mariadb-3400.pid"
 rem Anything the server prints before its own log is open. Normally stays empty.
 set "DB_LAUNCH_LOG=%RECLAIM_ROOT%\.tools\mariadb-3400\launch.log"
@@ -37,3 +38,4 @@ set "FINDSTR=%SystemRoot%\System32\findstr.exe"
 set "CURL=%SystemRoot%\System32\curl.exe"
 set "FIND=%SystemRoot%\System32\find.exe"
 set "TASKLIST=%SystemRoot%\System32\tasklist.exe"
+set "POWERSHELL=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"

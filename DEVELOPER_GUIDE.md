@@ -83,10 +83,13 @@ Pairs scoring ≥ 40 are potential matches (High ≥ 75, Medium ≥ 55, Low ≥ 
 
 ## Build / run
 Helper scripts are in `scripts/` (Windows `.cmd`); paths are set in `scripts/config.cmd`.
-- `scripts\setup-database.cmd [sample]`: create schema (+ demo data)
+- `scripts\setup-database.cmd [sample]`: create schema, apply `database/migrations/*.sql` in name order (+ demo data)
+- `scripts\make-admin.cmd email`: give an existing account the ADMIN role (no default admin password exists)
 - `scripts\build.cmd`: `mvn clean package` (runs the unit tests) → `target/reclaim.war`
-- `scripts\run.cmd`: start the port 3400 database if needed, build, deploy to Tomcat, start Tomcat, wait for the app → http://localhost:8080/reclaim/
-- `scripts\stop.cmd`: stop Tomcat, then shut the database down gracefully
+- `scripts\run.cmd`: start the port 3400 database if needed, prove it is this project's instance (login + exact data directory), check its tables and the app account, build, deploy, start Tomcat, wait for the app → http://localhost:8080/reclaim/
+- `scripts\stop.cmd`: stop Tomcat, then shut the database down gracefully; success is reported only after the process has exited and the log records a clean shutdown
+- The scripts decide from processes and logins, not from `netstat`: Windows can show a port as LISTENING after the server exits, or not at all while it runs.
+- Never start `mysqld.exe` directly with `start`, hidden, or from XAMPP Control Panel: without valid standard handles, MariaDB writes its log lines into table files (reproduced on test copies). Only the launch line in `run.cmd` is tested.
 - Never start MySQL on `C:\xampp\mysql\data`; it is damaged and kept untouched. Setup and restore steps: `docs/ReClaim_Team_Guide.md`, Part 13.
 - Maven is not on PATH on the dev machine; IntelliJ's bundled Maven is used
   (`C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2023.3.2\plugins\maven\lib\maven3\bin\mvn.cmd`).
@@ -96,17 +99,35 @@ Helper scripts are in `scripts/` (Windows `.cmd`); paths are set in `scripts/con
 - In sandboxed shells, Tomcat needs `CATALINA_OPTS=-Djdk.net.unixdomain.tmpdir=<tomcat>\temp`
   (already set in `scripts/config.cmd`). Otherwise the NIO connector fails with "Unable to establish loopback connection".
 
-## Current milestone (October 2026)
-Done, tested end to end:
-1. **Module 1 Authentication**: register, login, logout, sessions, profile edit, change password, remember-email cookie
-2. **Module 2 Reporting**: lost/found report with optional photo, My Reports, status tracking (Open/Resolved/Closed)
-3. **Module 3 Browse + Matching**: search/filter, weighted matching with score breakdown, dashboard
+## Current milestone (Phase III, November 2026)
+Done and tested end to end (unit tests + workflow tests on a disposable copy):
+1. **Module 1 Authentication**: register, login, logout, sessions, profile, password change; deactivated accounts are logged out and blocked
+2. **Module 2 Reporting**: grouped campus locations (`CampusLocation.Group`, "specify" detail in `items.location_specified`;
+   old zones kept as legacy constants), incident time range (`incident_start_time/end_time`, both or neither),
+   description ≥ 10 characters after trimming (`ValidationUtil.checkDescription`)
+3. **Module 3 Browse + Matching**: base score unchanged; time bonus (+6 overlap or gap ≤ 2 h, +3 same day) only when base ≥ 40;
+   displayed score capped at 100, ranking by uncapped score then newest report (`MatchScorer.timeBonus`, `Match`)
+4. **Custody**: Found reports may be published incomplete (minimum: name, category, colour, location, date; `is_complete = 0`;
+   no description = no matching); finder declaration (`finder_handover`, recipient, date, time) is separate from the
+   administrator's record (`custody_status`, `custody_verified_by/at`, `custody_note`). Only `AdminService` sets RECEIVED
+5. **Claims** (`claims` table, statuses PENDING/APPROVED/REJECTED/WITHDRAWN): the administrator decides after checking evidence at
+   the office; approving needs custody RECEIVED, resolves the found report (and the claimant's linked lost report) and rejects
+   the other pending claims in one transaction
+6. **Admin module** (`/admin/*`, `AdminServlet`, `AdminService`): role checked in `AuthFilter` on every request and again in the servlet;
+   every change writes `audit_log` in the same transaction
 
-Planned next (not built yet; don't build early unless asked):
-- **Claims & verification**: a `claims` table (id, item_id, claimant_id, message, verification answer,
-  status PENDING/APPROVED/REJECTED, timestamps); the finder approves or rejects; item → RESOLVED
-- Real-time status/match updates (AJAX polling), background matching thread + notifications
-- Admin dashboard (`users.role = 'ADMIN'` already exists), deployment to a live server
+Private data rules: `item_private_details` and `claims.private_details` are read only by `ItemDAO.findPrivateDetails`
+and `ClaimDAO.findByIdForAdmin`, which only the admin module calls. Public queries never select them.
+After a failed claim submit, the typed text is kept in the claimant's own session (`claimDraft`) and shown once, to them only.
+
+Concurrency: every admin decision on an item locks that item's row first (`ItemDAO.lockAndFind`, `SELECT ... FOR UPDATE`),
+then the claim row, and re-checks inside the transaction, so two administrators can never approve two claims on one item.
+
+Filters decide by `WebUtil.appPath(request)` (servlet path + path info), never by the raw request URI: Tomcat serves
+`/assets/../items` and `/assets/..;/items` as `/items`, so a raw-URI check could skip login and CSRF checks.
+
+Database changes are in `database/migrations/002_phase3.sql` (add-only, repeatable, MariaDB syntax).
+Optional ideas not built are listed in `docs/Phase_III_Improvement_Recommendations.md`; don't build them without approval.
 
 ## Constraints
 - Never commit secrets (`db.properties` is git-ignored). Demo password `Demo@2026` is only for sample data.

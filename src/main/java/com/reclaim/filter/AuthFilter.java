@@ -1,5 +1,7 @@
 package com.reclaim.filter;
 
+import com.reclaim.dao.UserDAO;
+import com.reclaim.model.User;
 import com.reclaim.util.WebUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -23,15 +25,34 @@ public class AuthFilter extends HttpFilter {
     private static final Set<String> PUBLIC_PATHS = Set.of("/", "/login", "/register", "/favicon.ico");
     private static final String PUBLIC_PREFIX = "/assets/";
 
+    private final UserDAO userDAO = new UserDAO();
+
     @Override
     protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
 
-        String path = request.getRequestURI().substring(request.getContextPath().length());
-        if (path.isEmpty()) path = "/";
+        String path = WebUtil.appPath(request);
 
         boolean isPublic = PUBLIC_PATHS.contains(path) || path.startsWith(PUBLIC_PREFIX);
-        if (isPublic || WebUtil.currentUser(request) != null) {
+        User user = WebUtil.currentUser(request);
+        if (user != null && !isPublic) {
+            // Re-read the account on every request, so a deactivation or a role
+            // change takes effect immediately, not only at the next login.
+            User access = userDAO.findAccessById(user.getId());
+            if (access == null || !access.isActive()) {
+                request.getSession().invalidate();
+                WebUtil.flash(request, "error", "Your account has been deactivated. Please contact the Lost & Found / Administration office.");
+                WebUtil.redirect(request, response, "/login");
+                return;
+            }
+            user.setRole(access.getRole());
+            // The admin module: the role check happens here, on the server, for every /admin request.
+            if ((path.equals("/admin") || path.startsWith("/admin/")) && !user.isAdmin()) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
+        }
+        if (isPublic || user != null) {
             // Logged-in pages must not be served from the browser cache after logout.
             if (!isPublic) {
                 response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");

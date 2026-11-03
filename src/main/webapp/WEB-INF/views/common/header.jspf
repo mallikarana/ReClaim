@@ -29,6 +29,10 @@
                     <a href="${ctx}/items" class="${activeNav == 'browse' ? 'active' : ''}"><ui:icon name="search" size="16"/> Browse</a>
                     <a href="${ctx}/my-reports" class="${activeNav == 'my-reports' ? 'active' : ''}"><ui:icon name="list" size="16"/> My Reports</a>
                     <a href="${ctx}/matches" class="${activeNav == 'matches' ? 'active' : ''}"><ui:icon name="zap" size="16"/> Matches</a>
+                    <a href="${ctx}/claims" class="${activeNav == 'claims' ? 'active' : ''}"><ui:icon name="help" size="16"/> Claims</a>
+                    <c:if test="${authUser.admin}">
+                        <a href="${ctx}/admin" class="nav-admin ${activeNav == 'admin' ? 'active' : ''}"><ui:icon name="shield" size="16"/> Admin</a>
+                    </c:if>
                     <div class="navbar__user">
                         <a href="${ctx}/profile" class="navbar__profile ${activeNav == 'profile' ? 'active' : ''}" title="My profile">
                             <span class="avatar avatar--sm"><c:out value="${authUser.initials}"/></span>

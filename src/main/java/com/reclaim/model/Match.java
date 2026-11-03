@@ -5,8 +5,11 @@ import java.io.Serializable;
 /**
  * JavaBean describing a potential match between one LOST and one FOUND report.
  *
- * The total score (0-100) is the sum of five transparent component scores,
+ * The base score (0-100) is the sum of five transparent component scores,
  * each capped at its weight - see {@link com.reclaim.service.MatchScorer}.
+ * A small time bonus may be added when both reports give a time range on
+ * the same day. The displayed score is capped at 100; the uncapped total is
+ * kept for ranking.
  * Matches are computed on demand, so they always reflect the current reports.
  */
 public class Match implements Serializable {
@@ -21,6 +24,7 @@ public class Match implements Serializable {
     private int locationScore;
     private int dateScore;
     private int descriptionScore;
+    private int timeBonus;
 
     public Match() {
     }
@@ -91,9 +95,27 @@ public class Match implements Serializable {
         this.descriptionScore = descriptionScore;
     }
 
-    /** Total match score out of 100. */
-    public int getScore() {
+    public int getTimeBonus() {
+        return timeBonus;
+    }
+
+    public void setTimeBonus(int timeBonus) {
+        this.timeBonus = timeBonus;
+    }
+
+    /** The original five-part score. It alone decides whether a pair is a potential match. */
+    public int getBaseScore() {
         return categoryScore + colourScore + locationScore + dateScore + descriptionScore;
+    }
+
+    /** Base score plus time bonus, which may exceed 100. Used for ranking. */
+    public int getUncappedScore() {
+        return getBaseScore() + timeBonus;
+    }
+
+    /** Displayed match score out of 100. */
+    public int getScore() {
+        return Math.min(100, getUncappedScore());
     }
 
     /** "High" / "Medium" / "Low" confidence label used for the coloured badge. */

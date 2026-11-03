@@ -16,6 +16,6 @@
         <span class="mini-item__caption"><c:out value="${caption}"/></span>
         <strong class="mini-item__title"><c:out value="${item.title}"/></strong>
         <span class="mini-item__meta">${item.category.label} · ${item.colour.label}</span>
-        <span class="mini-item__meta"><ui:icon name="map-pin" size="12"/> ${item.location.label} · ${item.incidentDateFormatted}</span>
+        <span class="mini-item__meta"><ui:icon name="map-pin" size="12"/> <c:out value="${item.locationDisplay}"/> · ${item.incidentDateFormatted}<c:if test="${item.hasTimeRange}">, ${item.incidentTimeRange}</c:if></span>
     </span>
 </a>

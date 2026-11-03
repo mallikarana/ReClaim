@@ -31,9 +31,7 @@
             </select>
             <select name="location" aria-label="Location" data-autosubmit>
                 <option value="">All locations</option>
-                <c:forEach var="loc" items="${applicationScope.locations}">
-                    <option value="${loc.name}" ${filter.location == loc ? 'selected' : ''}>${loc.label}</option>
-                </c:forEach>
+                <ui:locationOptions selected="${filter.location.name}" includeLegacy="${true}"/>
             </select>
             <select name="status" aria-label="Status" data-autosubmit>
                 <option value="OPEN" ${statusParam == 'OPEN' ? 'selected' : ''}>Open only</option>

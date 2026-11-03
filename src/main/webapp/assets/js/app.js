@@ -61,10 +61,12 @@
         if (other) other.addEventListener('input', check);
     });
 
-    // Browser-side validation: show the native hints, focus the first invalid field
+    // Browser-side validation: show the native hints, focus the first invalid field.
+    // "Publish as incomplete" skips it: the server checks the minimum details.
     document.querySelectorAll('form[data-validate]').forEach(function (form) {
         form.addEventListener('submit', function (e) {
-            if (!form.checkValidity()) {
+            var partial = e.submitter && e.submitter.hasAttribute('data-partial-submit');
+            if (!partial && !form.checkValidity()) {
                 e.preventDefault();
                 form.reportValidity();
                 return;
@@ -109,9 +111,106 @@
             if (title) document.title = title.textContent + ' · ReClaim';
         };
         reportForm.querySelectorAll('input[name=type]').forEach(function (radio) {
-            radio.addEventListener('change', function () { applyType(radio.value); });
+            radio.addEventListener('change', function () { applyType(radio.value); showFor(radio.value); });
         });
+
+        var currentType = function () {
+            var fixed = reportForm.querySelector('[data-fixed-type]');
+            if (fixed) return fixed.value;
+            var checked = reportForm.querySelector('input[name=type]:checked');
+            return checked ? checked.value : 'LOST';
+        };
+
+        // Handover: the details are needed only when the finder says it was handed over
+        var handoverFields = reportForm.querySelector('[data-handover-fields]');
+        var refreshHandover = function () {
+            if (!handoverFields) return;
+            var chosen = reportForm.querySelector('[data-handover-choice]:checked');
+            var on = !!chosen && chosen.value === 'HANDED_OVER' && currentType() === 'FOUND';
+            handoverFields.hidden = !on;
+            handoverFields.querySelectorAll('input').forEach(function (f) { f.disabled = !on; f.required = on; });
+        };
+        reportForm.querySelectorAll('[data-handover-choice]').forEach(function (r) { r.addEventListener('change', refreshHandover); });
+
+        // Sections for one report type only. Hidden fields are disabled, so they
+        // are neither validated nor sent.
+        var showFor = function (type) {
+            reportForm.querySelectorAll('[data-show-for]').forEach(function (el) {
+                var on = el.getAttribute('data-show-for') === type;
+                el.hidden = !on;
+                el.querySelectorAll('input, textarea, select').forEach(function (f) { f.disabled = !on; });
+                if (el.tagName === 'BUTTON') el.disabled = !on;
+            });
+            refreshHandover();
+        };
+
+        // Location: some places need a name, e.g. which hostel
+        var locSelect = reportForm.querySelector('[data-location-select]');
+        var locDetail = reportForm.querySelector('[data-location-detail]');
+        var refreshLocation = function () {
+            var opt = locSelect.options[locSelect.selectedIndex];
+            var needs = !!opt && opt.hasAttribute('data-needs-detail');
+            var input = locDetail.querySelector('input');
+            locDetail.hidden = !needs;
+            input.disabled = !needs;
+            input.required = needs;
+            if (needs) {
+                locDetail.querySelector('[data-location-detail-label]').textContent = opt.getAttribute('data-detail-hint');
+                input.placeholder = opt.getAttribute('data-detail-hint');
+            }
+        };
+        if (locSelect && locDetail) {
+            locSelect.addEventListener('change', refreshLocation);
+            refreshLocation();
+        }
+
+        // Time range: "not sure" disables it; otherwise both ends, end not before start
+        var tStart = reportForm.querySelector('[data-time-start]');
+        var tEnd = reportForm.querySelector('[data-time-end]');
+        var tUnknown = reportForm.querySelector('[data-time-unknown]');
+        var refreshTime = function () {
+            var off = tUnknown.checked;
+            tStart.disabled = off;
+            tEnd.disabled = off;
+            if (off) { tStart.value = ''; tEnd.value = ''; }
+            var any = !off && (tStart.value || tEnd.value);
+            tStart.required = !!any;
+            tEnd.required = !!any;
+            tEnd.setCustomValidity(!off && tStart.value && tEnd.value && tEnd.value < tStart.value
+                ? 'The end time cannot be earlier than the start time.' : '');
+        };
+        if (tStart && tEnd && tUnknown) {
+            [tStart, tEnd, tUnknown].forEach(function (el) {
+                el.addEventListener('input', refreshTime);
+                el.addEventListener('change', refreshTime);
+            });
+            refreshTime();
+        }
+
+        // Description: at least 10 characters after trimming spaces at both ends
+        var desc = reportForm.querySelector('[data-min-trimmed]');
+        if (desc) {
+            var min = parseInt(desc.getAttribute('data-min-trimmed'), 10);
+            var checkDesc = function () {
+                var n = desc.value.trim().length;
+                var message = '';
+                if (n === 0) message = 'Please enter a description of at least ' + min + ' characters.';
+                else if (n < min) message = 'Please enter at least ' + min + ' characters (spaces at the ends do not count).';
+                desc.setCustomValidity(message);
+            };
+            desc.addEventListener('input', checkDesc);
+            checkDesc();
+        }
+
+        showFor(currentType());
     }
+
+    // Confirmation on individual submit buttons (e.g. approving a claim)
+    document.querySelectorAll('[data-confirm-click]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            if (!window.confirm(btn.getAttribute('data-confirm-click'))) e.preventDefault();
+        });
+    });
 
     // Image picker: size/type check and live preview
     document.querySelectorAll('[data-image-input]').forEach(function (input) {

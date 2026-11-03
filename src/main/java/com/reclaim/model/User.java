@@ -22,6 +22,7 @@ public class User implements Serializable {
     private String department;
     private String phone;
     private String role;
+    private boolean active = true;
     private LocalDateTime createdAt;
     private LocalDateTime lastLoginAt;
 
@@ -113,6 +114,20 @@ public class User implements Serializable {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    /** Administrators can open the admin module. Checked on the server for every admin request. */
+    public boolean isAdmin() {
+        return "ADMIN".equals(role);
+    }
+
+    /** False when an administrator has deactivated the account. */
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public LocalDateTime getCreatedAt() {

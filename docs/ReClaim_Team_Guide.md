@@ -778,7 +778,17 @@ What `run.cmd` does, step by step:
 ```
 scripts\stop.cmd
 ```
-It stops Tomcat, asks MariaDB to shut down properly, and waits until it has finished. Closing the window or switching off the laptop instead forces **crash recovery** on the next start, and repeated forced stops can damage database files.
+It stops Tomcat, asks MariaDB to shut down properly, and waits until the database process has exited and its log records a clean shutdown. Switching off the laptop without it forces **crash recovery** on the next start. Closing the minimised "ReClaim Database" window does not stop the database; use `stop.cmd`.
+
+**Never start the database any other way** (double-clicking `mysqld.exe`, XAMPP Control Panel, a hidden or `start /min mysqld.exe` launch). Without valid output handles, MariaDB writes its log lines *into its own table files*. We reproduced this on test copies; it is what damaged the system tables. The launch line in `run.cmd` is the tested, safe one.
+
+**Admin account (one time):** register on the website with your own strong password, then run
+```
+scripts\make-admin.cmd your.email@example.com
+```
+There is no built-in administrator and no default password. The change is recorded in the audit log.
+
+**After pulling new code with database changes:** run `scripts\setup-database.cmd` once (with the database running). It applies the files in `database\migrations` and is safe to run again. Back up first (Part 13.3).
 
 **What happens when Tomcat starts ReClaim:** it unpacks the WAR, `AppContextListener` runs and checks the database connection. It then writes either `ReClaim started - database connection OK` or a clear "DATABASE IS NOT REACHABLE" message to Tomcat's log.
 
@@ -992,7 +1002,7 @@ Tomcat 10.1 supports the modern `jakarta.servlet` API; XAMPP's Tomcat 8.5 only s
 MariaDB is MySQL-compatible (same SQL and driver) and comes with XAMPP. The code uses standard MySQL SQL and the MySQL driver, so it should run on MySQL too, though we have not tested that.
 
 **Q: Why does the database run on port 3400 instead of XAMPP's 3306?**
-XAMPP's database files were damaged, most likely by repeated forced shutdowns. We recovered the data, verified it table by table, and restored it into an independent instance, keeping the damaged files untouched. `scripts\stop.cmd` now shuts the database down gracefully to avoid a repeat.
+XAMPP's system tables were damaged because MariaDB had been started without valid output handles (hidden or detached launches, including an earlier version of our own `run.cmd`). In that state it writes its log lines into table files. We proved this on disposable copies, recovered the data, verified it table by table and restored it into an independent instance, keeping the damaged files untouched. `run.cmd` now uses a tested launch line, and both scripts check that they are dealing with this project's own database before acting.
 
 **Q: How do photos work?**
 Uploaded with `@MultipartConfig`, checked (size, real file type from first bytes), saved with Java I/O under a random UUID name outside the web folder, served by `ImageServlet`.
