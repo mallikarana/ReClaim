@@ -28,7 +28,7 @@ public class CsrfFilter extends HttpFilter {
     protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
 
-        if (request.getRequestURI().startsWith(request.getContextPath() + "/assets/")) {
+        if (WebUtil.appPath(request).startsWith("/assets/")) {
             chain.doFilter(request, response); // static files: no session needed
             return;
         }

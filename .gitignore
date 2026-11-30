@@ -20,5 +20,12 @@ uploads/
 Thumbs.db
 .DS_Store
 
-# Local backup of previous Git history
-.git-old/
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and runtime files
+logs/
+*.log
+*.pid

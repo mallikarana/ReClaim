@@ -1,5 +1,6 @@
 package com.reclaim.filter;
 
+import com.reclaim.util.WebUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpFilter;
@@ -19,6 +20,10 @@ public class SecurityHeadersFilter extends HttpFilter {
         response.setHeader("X-Content-Type-Options", "nosniff");   // don't guess content types
         response.setHeader("X-Frame-Options", "DENY");             // no clickjacking via iframes
         response.setHeader("Referrer-Policy", "same-origin");
+        if (WebUtil.appPath(request).startsWith("/assets/")) {
+            // Without this, browsers may reuse an old script or stylesheet for days after an update.
+            response.setHeader("Cache-Control", "no-cache");
+        }
         chain.doFilter(request, response);
     }
 }

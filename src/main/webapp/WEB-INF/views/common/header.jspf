@@ -8,7 +8,7 @@
     <meta name="description" content="ReClaim - the Lost &amp; Found platform for Graphic Era University">
     <title><c:out value="${pageTitle}"/> · ReClaim</title>
     <link rel="icon" type="image/svg+xml" href="${ctx}/assets/img/logo.svg">
-    <link rel="stylesheet" href="${ctx}/assets/css/style.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=${applicationScope.assetVersion}">
 </head>
 <body class="${empty bodyClass ? '' : bodyClass}">
 <header class="navbar">
@@ -29,6 +29,10 @@
                     <a href="${ctx}/items" class="${activeNav == 'browse' ? 'active' : ''}"><ui:icon name="search" size="16"/> Browse</a>
                     <a href="${ctx}/my-reports" class="${activeNav == 'my-reports' ? 'active' : ''}"><ui:icon name="list" size="16"/> My Reports</a>
                     <a href="${ctx}/matches" class="${activeNav == 'matches' ? 'active' : ''}"><ui:icon name="zap" size="16"/> Matches</a>
+                    <a href="${ctx}/claims" class="${activeNav == 'claims' ? 'active' : ''}"><ui:icon name="help" size="16"/> Claims</a>
+                    <c:if test="${authUser.admin}">
+                        <a href="${ctx}/admin" class="nav-admin ${activeNav == 'admin' ? 'active' : ''}"><ui:icon name="shield" size="16"/> Admin</a>
+                    </c:if>
                     <div class="navbar__user">
                         <a href="${ctx}/profile" class="navbar__profile ${activeNav == 'profile' ? 'active' : ''}" title="My profile">
                             <span class="avatar avatar--sm"><c:out value="${authUser.initials}"/></span>

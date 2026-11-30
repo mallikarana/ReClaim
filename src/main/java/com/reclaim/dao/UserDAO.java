@@ -11,6 +11,10 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -24,7 +28,7 @@ public class UserDAO {
     private static final Logger LOG = Logger.getLogger(UserDAO.class.getName());
 
     private static final String COLUMNS =
-            "id, full_name, email, password_hash, user_type, university_id, department, phone, role, created_at, last_login_at";
+            "id, full_name, email, password_hash, user_type, university_id, department, phone, role, is_active, created_at, last_login_at";
 
     /** Inserts a new user and returns the generated id. */
     public int create(User user) {
@@ -132,18 +136,82 @@ public class UserDAO {
         }
     }
 
+    /** Current role and active flag of an account, read on every request by AuthFilter. Null if deleted. */
+    public User findAccessById(int id) {
+        String sql = "SELECT role, is_active FROM users WHERE id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                User u = new User();
+                u.setId(id);
+                u.setRole(rs.getString("role"));
+                u.setActive(rs.getBoolean("is_active"));
+                return u;
+            }
+        } catch (SQLException e) {
+            throw fail("check account access", e);
+        }
+    }
+
+    /** Every account for the admin user list, newest first. Password hashes are not loaded. */
+    public List<User> findAll() {
+        String sql = "SELECT " + COLUMNS.replace("password_hash, ", "") + " FROM users ORDER BY created_at DESC, id DESC";
+        List<User> users = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                users.add(map(rs, false));
+            }
+            return users;
+        } catch (SQLException e) {
+            throw fail("list users", e);
+        }
+    }
+
+    /** Activates or deactivates an ordinary account, on the caller's connection. Administrators are never changed here. */
+    public boolean setActive(Connection con, int userId, boolean active) throws SQLException {
+        String sql = "UPDATE users SET is_active = ? WHERE id = ? AND role = 'USER'";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setBoolean(1, active);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    /** Accounts by role and state, for the admin dashboard. */
+    public Map<String, Integer> countAccounts() {
+        String sql = "SELECT CASE WHEN is_active = 0 THEN 'INACTIVE' ELSE role END, COUNT(*) FROM users GROUP BY 1";
+        Map<String, Integer> counts = new HashMap<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) counts.put(rs.getString(1), rs.getInt(2));
+            return counts;
+        } catch (SQLException e) {
+            throw fail("count users", e);
+        }
+    }
+
     /** Converts the current ResultSet row into a User bean. */
     private User map(ResultSet rs) throws SQLException {
+        return map(rs, true);
+    }
+
+    private User map(ResultSet rs, boolean withHash) throws SQLException {
         User u = new User();
         u.setId(rs.getInt("id"));
         u.setFullName(rs.getString("full_name"));
         u.setEmail(rs.getString("email"));
-        u.setPasswordHash(rs.getString("password_hash"));
+        if (withHash) u.setPasswordHash(rs.getString("password_hash"));
         u.setUserType(UserType.fromString(rs.getString("user_type")));
         u.setUniversityId(rs.getString("university_id"));
         u.setDepartment(rs.getString("department"));
         u.setPhone(rs.getString("phone"));
         u.setRole(rs.getString("role"));
+        u.setActive(rs.getBoolean("is_active"));
         Timestamp created = rs.getTimestamp("created_at");
         u.setCreatedAt(created == null ? null : created.toLocalDateTime());
         Timestamp lastLogin = rs.getTimestamp("last_login_at");

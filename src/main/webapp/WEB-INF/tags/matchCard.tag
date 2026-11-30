@@ -11,7 +11,7 @@
 <article class="match-card match-card--${fn:toLowerCase(match.confidence)}">
     <div class="match-card__pair">
         <ui:miniItem item="${mine}" caption="Your ${fn:toLowerCase(mine.type.label)} report"/>
-        <div class="score-ring" style="--p:${match.score}" title="Match score ${match.score} out of 100">
+        <div class="score-ring" style="--p:${match.score}" title="Match score ${match.score} out of 100${match.timeBonus > 0 ? ' (includes time bonus)' : ''}">
             <div class="score-ring__inner">
                 <strong>${match.score}%</strong>
                 <small>${match.confidence}</small>
@@ -46,6 +46,14 @@
                 <span class="breakdown__bar"><span style="width:${fn:substringBefore(match.descriptionScore * 100 / 15, '.')}%"></span></span>
                 <span class="breakdown__value">${match.descriptionScore}/15</span>
             </div>
+            <div class="breakdown__row breakdown__row--bonus" title="Same date, and both reports give a time range: +6 if the ranges overlap or are at most 2 hours apart, +3 otherwise">
+                <span class="breakdown__label"><ui:icon name="clock" size="14"/> Time bonus</span>
+                <span class="breakdown__bar"><span style="width:${fn:substringBefore(match.timeBonus * 100 / 6, '.')}%"></span></span>
+                <span class="breakdown__value">+${match.timeBonus}</span>
+            </div>
+            <c:if test="${match.uncappedScore > 100}">
+                <p class="breakdown__note small muted">Base ${match.baseScore} + time bonus ${match.timeBonus}; the displayed score is capped at 100.</p>
+            </c:if>
         </div>
     </c:if>
 </article>

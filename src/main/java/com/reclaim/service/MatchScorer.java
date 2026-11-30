@@ -6,6 +6,7 @@ import com.reclaim.model.ItemType;
 import com.reclaim.model.Match;
 import com.reclaim.util.TextSimilarity;
 
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 
@@ -28,7 +29,16 @@ import java.util.Set;
  *                         day BEFORE it was lost = 0 (impossible)
  *   Description     15    15 x overlap of keywords from title + description
  *
- * Pairs scoring at least {@link #MIN_SCORE} are shown as potential matches.
+ * Pairs whose base score is at least {@link #MIN_SCORE} are shown as potential
+ * matches. Only for those pairs a time bonus is added when both reports were
+ * made for the same date and both give a time range:
+ *
+ *   ranges overlap, or the gap between them is at most 2 hours   +6
+ *   gap of more than 2 hours on the same date                    +3
+ *   different dates, or either report has no time range           0
+ *
+ * The bonus never makes a pair eligible, and the displayed score is capped
+ * at 100 (see {@link Match#getScore()}).
  * The class has no database or web code, so it is fully unit-tested.
  */
 public class MatchScorer {
@@ -39,8 +49,13 @@ public class MatchScorer {
     public static final int WEIGHT_DATE = 15;
     public static final int WEIGHT_DESCRIPTION = 15;
 
-    /** Minimum total score for a pair to be reported as a potential match. */
+    /** Minimum base score for a pair to be reported as a potential match. */
     public static final int MIN_SCORE = 40;
+
+    public static final int TIME_BONUS_CLOSE = 6;
+    public static final int TIME_BONUS_SAME_DAY = 3;
+    /** Largest gap, in minutes, between two time ranges that still earns the full bonus. */
+    public static final long CLOSE_GAP_MINUTES = 120;
 
     /**
      * Scores a pair of reports. The two arguments may be given in either order;
@@ -56,11 +71,15 @@ public class MatchScorer {
         match.setLocationScore(locationScore(lost, found));
         match.setDateScore(dateScore(lost, found));
         match.setDescriptionScore(descriptionScore(lost, found));
+        if (match.getBaseScore() >= MIN_SCORE) {
+            match.setTimeBonus(timeBonus(lost, found));
+        }
         return match;
     }
 
+    /** Eligibility uses the base score only, so the time bonus can never make a pair eligible. */
     public boolean isPotentialMatch(Match match) {
-        return match.getScore() >= MIN_SCORE;
+        return match.getBaseScore() >= MIN_SCORE;
     }
 
     int categoryScore(Item lost, Item found) {
@@ -94,6 +113,24 @@ public class MatchScorer {
         if (days <= 14) return 6;
         if (days <= 30) return 3;
         return 0;
+    }
+
+    int timeBonus(Item lost, Item found) {
+        if (!lost.isHasTimeRange() || !found.isHasTimeRange()) return 0;
+        if (lost.getIncidentDate() == null || !lost.getIncidentDate().equals(found.getIncidentDate())) return 0;
+        // Gap between the two ranges; 0 when they overlap or touch.
+        LocalTime laterStart = max(lost.getIncidentStartTime(), found.getIncidentStartTime());
+        LocalTime earlierEnd = min(lost.getIncidentEndTime(), found.getIncidentEndTime());
+        long gap = Math.max(0, ChronoUnit.MINUTES.between(earlierEnd, laterStart));
+        return gap <= CLOSE_GAP_MINUTES ? TIME_BONUS_CLOSE : TIME_BONUS_SAME_DAY;
+    }
+
+    private static LocalTime max(LocalTime a, LocalTime b) {
+        return a.isAfter(b) ? a : b;
+    }
+
+    private static LocalTime min(LocalTime a, LocalTime b) {
+        return a.isBefore(b) ? a : b;
     }
 
     int descriptionScore(Item lost, Item found) {

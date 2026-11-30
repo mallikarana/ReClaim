@@ -10,6 +10,7 @@ import com.reclaim.util.ValidationUtil;
 
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -105,9 +106,16 @@ public class UserService {
         if (!PasswordUtil.verify(password, user.getPasswordHash())) {
             throw new ValidationException("login", "Invalid email or password.");
         }
+        if (!user.isActive()) {
+            throw new ValidationException("login", "This account has been deactivated. Please contact the Lost & Found / Administration office.");
+        }
         userDAO.updateLastLogin(user.getId());
         user.setPasswordHash(null); // the hash never goes into the session
         return user;
+    }
+
+    public List<User> findAll() {
+        return userDAO.findAll();
     }
 
     public User findById(int id) {

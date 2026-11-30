@@ -13,6 +13,8 @@ import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.DriverManager;
@@ -21,6 +23,7 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.zip.CRC32;
 
 /**
  * Runs once when Tomcat starts / stops the application.
@@ -41,8 +44,10 @@ public class AppContextListener implements ServletContextListener {
         ctx.setAttribute("categories", Collections.unmodifiableList(java.util.List.of(Category.values())));
         ctx.setAttribute("colours", Collections.unmodifiableList(java.util.List.of(Colour.values())));
         ctx.setAttribute("locations", Collections.unmodifiableList(java.util.List.of(CampusLocation.values())));
+        ctx.setAttribute("locationGroups", CampusLocation.grouped());
         ctx.setAttribute("statuses", Collections.unmodifiableList(java.util.List.of(ItemStatus.values())));
         ctx.setAttribute("userTypes", Collections.unmodifiableList(java.util.List.of(UserType.values())));
+        ctx.setAttribute("assetVersion", assetVersion(ctx));
 
         ImageStorageService.initialise(ctx);
 
@@ -52,6 +57,23 @@ public class AppContextListener implements ServletContextListener {
             LOG.log(Level.SEVERE, "ReClaim started but the DATABASE IS NOT REACHABLE (" + DBConnection.describe()
                     + "). Is MySQL running and is db.properties correct? " + e.getMessage());
         }
+    }
+
+    /**
+     * A fingerprint of the script and stylesheet, added to their URLs (app.js?v=...).
+     * When either file changes, the URL changes, so browsers cannot keep running
+     * an old cached copy against new pages.
+     */
+    private static String assetVersion(ServletContext ctx) {
+        CRC32 crc = new CRC32();
+        for (String path : new String[] {"/assets/js/app.js", "/assets/css/style.css"}) {
+            try (InputStream in = ctx.getResourceAsStream(path)) {
+                if (in != null) crc.update(in.readAllBytes());
+            } catch (IOException e) {
+                LOG.log(Level.WARNING, "Could not read " + path + " for its version", e);
+            }
+        }
+        return Long.toHexString(crc.getValue());
     }
 
     @Override

@@ -61,6 +61,32 @@ public final class ValidationUtil {
         return null;
     }
 
+    /** Minimum length of a report description, counted after trimming spaces at both ends. */
+    public static final int MIN_DESCRIPTION = 10;
+    public static final int MAX_DESCRIPTION = 1000;
+
+    /**
+     * Description rule for Lost and Found reports: at least 10 characters
+     * after trimming, so empty or whitespace-only text is rejected.
+     * @param value    the description, already trimmed (null when blank)
+     * @param optional true for an incomplete Found report, where it may be left out
+     * @return an error message, or null when acceptable
+     */
+    public static String checkDescription(String value, boolean optional) {
+        String trimmed = clean(value);
+        if (trimmed == null) {
+            return optional ? null : "Enter a description of at least " + MIN_DESCRIPTION + " characters.";
+        }
+        if (trimmed.length() < MIN_DESCRIPTION) {
+            return "The description must be at least " + MIN_DESCRIPTION + " characters (you entered "
+                    + trimmed.length() + ").";
+        }
+        if (trimmed.length() > MAX_DESCRIPTION) {
+            return "The description must be at most " + MAX_DESCRIPTION + " characters.";
+        }
+        return null;
+    }
+
     public static boolean lengthBetween(String value, int min, int max) {
         return value != null && value.length() >= min && value.length() <= max;
     }

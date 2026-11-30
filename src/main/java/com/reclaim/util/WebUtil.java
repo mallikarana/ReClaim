@@ -34,6 +34,17 @@ public final class WebUtil {
     private WebUtil() {
     }
 
+    /**
+     * The path inside the application that the container actually serves,
+     * e.g. "/items". Filters must use this, never the raw request URI:
+     * Tomcat serves "/assets/../items" and "/assets/..;/items" as "/items",
+     * so a check on the raw URI could be bypassed.
+     */
+    public static String appPath(HttpServletRequest request) {
+        String path = request.getServletPath() + (request.getPathInfo() == null ? "" : request.getPathInfo());
+        return path.isEmpty() ? "/" : path;
+    }
+
     /** The logged-in user, or null for guests. Never creates a session. */
     public static User currentUser(HttpServletRequest request) {
         HttpSession session = request.getSession(false);

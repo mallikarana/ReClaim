@@ -1,7 +1,7 @@
 # ReClaim — Team Guide
 
 **For:** Team Vision (Kartik Maithani, Mallika Rana, Dev Parashar)
-**Covers:** everything built up to Phase-II (Git commit `2bde66b`, 9 October 2026)
+**Covers:** everything built up to Phase-II (Git commit `2bde66b`, 9 October 2026). The database setup in Part 13 was updated in November 2026.
 **Purpose:** so that every team member can understand the project, explain it to the teacher, answer viva questions, and use this material for reports and presentations.
 
 > **How to read this guide.** Each part starts with a simple explanation, then goes into the technical detail. If you only have 15 minutes, read Parts 1, 2, 5, 10 and 16.
@@ -82,7 +82,7 @@ Most of the proposal was followed exactly. These are the differences — know th
 
 | Proposal said | What we actually did | Why |
 |---|---|---|
-| MySQL | **MariaDB 10.4** (comes with XAMPP) | MariaDB is a drop-in replacement for MySQL: same SQL, same JDBC driver. It was already installed. The code would run on MySQL 8 unchanged. |
+| MySQL | **MariaDB 10.4**, using the programs from XAMPP with an independent data folder on port 3400 | MariaDB is a drop-in replacement for MySQL: same SQL, same JDBC driver. It was already installed. The code should also run on MySQL 8 (not tested). |
 | Apache Tomcat | **Tomcat 10.1.60** | Tomcat 10.1 supports the modern **Jakarta** Servlet API (`jakarta.servlet`). The XAMPP Tomcat (8.5) only supports the old `javax.servlet` and is end-of-life. |
 | Cookies to remember search preferences | Cookie to **remember the user's email** on the login page | Simpler and more useful for the first milestone. |
 | Java I/O for file uploads **and log tracking** | Java I/O for **photo uploads** only | Log tracking is not done yet (planned). Normal server logs exist in Tomcat. |
@@ -107,7 +107,7 @@ Most of the proposal was followed exactly. These are the differences — know th
 | **HTML / CSS / JavaScript** | — | Structure / styling / small browser behaviours | Page layout, design, image preview, password strength meter |
 | **JDBC** | part of Java | Java's standard way to talk to databases | Running SQL from Java |
 | **MySQL Connector/J** | 8.4 | The JDBC "driver" that knows how to talk to MySQL/MariaDB | Connecting to the database |
-| **MariaDB** | 10.4 (XAMPP) | The relational database (MySQL-compatible) | Stores users and reports |
+| **MariaDB** | 10.4 (programs from XAMPP, own instance on port 3400) | The relational database (MySQL-compatible) | Stores users and reports |
 | **Apache Tomcat** | 10.1.60 | The web server that runs Java web applications | Runs ReClaim at `http://localhost:8080/reclaim/` |
 | **Maven** | 3.9 | Build tool: downloads libraries, compiles, runs tests, packages | Produces `reclaim.war` |
 | **JUnit** | 5.10 | Testing framework for Java | Our 23 automated tests |
@@ -209,7 +209,7 @@ D:\ReClaim
 ├── docs/                         Proposal, Phase-II report, PPT, this guide
 ├── database/                     SQL scripts
 ├── scripts/                      One-click Windows scripts (build, run, stop, setup DB)
-├── .tools/                       (not in Git) portable Tomcat 10.1.60
+├── .tools/                       (not in Git, never share) Tomcat 10.1.60 + database on port 3400
 ├── target/                       (not in Git) build output → reclaim.war
 └── src/
     ├── main/java/com/reclaim/    All Java source code (8 packages)
@@ -223,7 +223,7 @@ D:\ReClaim
 | File | What it does |
 |---|---|
 | `pom.xml` | Tells Maven: project name, Java version (17), libraries (Jakarta Servlet API, JSTL, MySQL Connector/J, JUnit) and to package a WAR named `reclaim.war`. Libraries marked `provided` (Servlet API, EL) are supplied by Tomcat, so they are not packed into the WAR. |
-| `.gitignore` | Keeps `target/`, `.tools/`, `uploads/` and **`db.properties`** (contains the DB password) out of Git. |
+| `.gitignore` | Keeps `target/`, `.tools/` (database, admin login, Tomcat), `uploads/` and **`db.properties`** (contains the DB password) out of Git. |
 | `README.md` | Quick start and demo flow. |
 | `DEVELOPER_GUIDE.md` | Full technical reference: architecture, conventions, matching rules, build steps. |
 
@@ -240,10 +240,10 @@ D:\ReClaim
 | Script | What it does |
 |---|---|
 | `config.cmd` | Shared settings: where Tomcat, Maven and MySQL are. **Edit this on a new computer.** |
-| `setup-database.cmd` | Runs `schema.sql` (and `sample_data.sql` if you add the word `sample`). |
+| `setup-database.cmd` | Runs `schema.sql` on the port 3400 database (and `sample_data.sql` if you add the word `sample`). |
 | `build.cmd` | Runs `mvn clean package`: compiles, runs the 23 tests, builds `target\reclaim.war`. |
-| `run.cmd` | One-click start: starts MySQL if not running → builds → copies the WAR to Tomcat → starts Tomcat (or lets a running Tomcat redeploy). |
-| `stop.cmd` | Stops Tomcat. |
+| `run.cmd` | One-click start: starts the ReClaim database if needed and proves it can log in → builds → copies the WAR to Tomcat → starts Tomcat → waits until the application answers. It never starts XAMPP's MySQL. |
+| `stop.cmd` | Stops Tomcat, then shuts the database down gracefully and waits until it has finished. |
 
 ### 6.4 Java packages — `src/main/java/com/reclaim/`
 
@@ -644,65 +644,193 @@ Error pages: 404 (not found), 500 (unexpected error), and a special "can't reach
 
 ## 13. How to set up and run the project
 
+ReClaim runs on its **own independent MariaDB instance on port 3400**. It uses the MariaDB programs that come with XAMPP, but keeps its data in `.tools\mariadb-3400`.
+
+> **Do not use XAMPP's MySQL for ReClaim.** On the team lead's laptop, XAMPP's database files (`C:\xampp\mysql\data`) were found damaged in November 2026: its system tables are corrupt, so MySQL cannot start from them. `reclaim_db` itself was recovered and verified, and the damaged files are being kept untouched. Don't press Start on MySQL in the XAMPP Control Panel for ReClaim, and don't use XAMPP's Tomcat either: it is version 8.5 and cannot run this application.
+
 ### 13.1 What you need (one time)
 
-| Tool | Where it comes from |
-|---|---|
-| JDK 17 or newer (we use 21) | Oracle / Adoptium |
-| XAMPP (for MariaDB/MySQL) | apachefriends.org |
-| Apache Tomcat **10.1** (zip version) | tomcat.apache.org → extract to `D:\ReClaim\.tools\apache-tomcat-10.1.60` (or change the path in `scripts\config.cmd`) |
-| Maven 3.9 | Either install Maven, or use the copy bundled with IntelliJ IDEA (path set in `scripts\config.cmd`) |
-| Git | git-scm.com |
+| Tool | Requirement | Where it comes from |
+|---|---|---|
+| **Java** | JDK 17 or newer (we use JDK 21). `JAVA_HOME` must be set | Oracle / Adoptium |
+| **Maven** | 3.9. Either install it, or use the copy bundled with IntelliJ IDEA | maven.apache.org. The path is the `MVN` line in `scripts\config.cmd` |
+| **Apache Tomcat** | **10.1**, the zip version. Tomcat 8.5 and 9 will not work, because ReClaim uses `jakarta.servlet` | tomcat.apache.org. Extract to `.tools\apache-tomcat-10.1.60` |
+| **MariaDB programs** | Installed with XAMPP, used only as programs | apachefriends.org. The path is `MYSQL_BIN` in `scripts\config.cmd` |
+| **Git** | Any recent version | git-scm.com |
 
-> **On a team member's computer:** `.tools/` (Tomcat) and `db.properties` are **not in Git** on purpose. Each person must download Tomcat, create their own `db.properties`, and check the paths in `scripts\config.cmd`.
+These are **not in Git** on purpose, so each person creates their own: `.tools\` (Tomcat and the database) and `src\main\resources\db.properties` (the application's database login).
 
-### 13.2 First-time setup
+### 13.2 First-time database setup
 
-1. Start **MySQL** from the XAMPP Control Panel.
-2. Create the database and tables (and demo data):
-   ```
-   scripts\setup-database.cmd sample
-   ```
-3. Create the app's database account: open `database\create_app_user.sql`, replace `CHANGE_ME_PASSWORD` with a password, run it as root:
-   ```
-   C:\xampp\mysql\bin\mysql.exe -u root < database\create_app_user.sql
-   ```
-   (Don't commit the file with your real password.)
-4. Copy `src\main\resources\db.properties.example` to `db.properties` in the same folder and put the same password in it.
+Run these from the project folder in Command Prompt. If your project is not at `D:\ReClaim`, change the paths in step 1.
 
-### 13.3 Every time you want to run it
+**1. Create the settings file** `.tools\mariadb-3400\my.ini`:
+```
+[mysqld]
+port=3400
+bind-address=127.0.0.1
+basedir=C:/xampp/mysql
+datadir=D:/ReClaim/.tools/mariadb-3400/data
+plugin_dir=C:/xampp/mysql/lib/plugin/
+pid_file=mariadb-3400.pid
+log_error=mariadb-3400.err
+innodb_data_home_dir=D:/ReClaim/.tools/mariadb-3400/data
+innodb_log_group_home_dir=D:/ReClaim/.tools/mariadb-3400/data
+innodb_data_file_path=ibdata1:10M:autoextend
+innodb_log_file_size=5M
+innodb_buffer_pool_size=16M
+innodb_flush_log_at_trx_commit=1
+sql_mode=NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION
+character-set-server=utf8mb4
+collation-server=utf8mb4_general_ci
+max_allowed_packet=16M
+```
+`bind-address=127.0.0.1` means only your own computer can connect.
 
+**2. Create an empty data folder and start the database:**
+```
+C:\xampp\mysql\bin\mysql_install_db.exe --datadir=D:\ReClaim\.tools\mariadb-3400\data
+start "ReClaim Database" /min C:\xampp\mysql\bin\mysqld.exe --defaults-file=D:\ReClaim\.tools\mariadb-3400\my.ini --standalone
+```
+
+**3. Set a strong root password.** Choose your own password, and don't reuse one from anywhere else. Log in once without a password:
+```
+C:\xampp\mysql\bin\mysql.exe --no-defaults -u root -h 127.0.0.1 -P 3400
+```
+Then run this query and repeat the `ALTER USER` line for **every** host it lists, then type `exit`:
+```
+SELECT host FROM mysql.global_priv WHERE user='root';
+ALTER USER 'root'@'THE_HOST' IDENTIFIED BY 'YOUR_OWN_STRONG_PASSWORD';
+```
+
+**4. Save the admin login** in `.tools\mariadb-3400\admin.cnf`. The scripts read the password from this file, so it never appears in a script or on a command line:
+```
+[client]
+user=root
+password=YOUR_OWN_STRONG_PASSWORD
+host=127.0.0.1
+port=3400
+protocol=tcp
+```
+Allow only your own Windows account to read it:
+```
+icacls .tools\mariadb-3400\admin.cnf /inheritance:r /grant:r "%USERNAME%:(R,W)"
+```
+
+**5. Create the tables and the demo data:**
+```
+scripts\setup-database.cmd sample
+```
+
+**6. Create the application's restricted account.** It can only read and write rows in `reclaim_db`. Work on a private copy, so that your real password never goes into the project's file:
+```
+copy database\create_app_user.sql .tools\mariadb-3400\create_app_user.local.sql
+```
+In the copy, replace `CHANGE_ME_PASSWORD` with a **different** password. Then run it and delete the copy:
+```
+C:\xampp\mysql\bin\mysql.exe --defaults-file=.tools\mariadb-3400\admin.cnf < .tools\mariadb-3400\create_app_user.local.sql
+del .tools\mariadb-3400\create_app_user.local.sql
+```
+
+**7. Give the application its login.** Copy `src\main\resources\db.properties.example` to `db.properties` in the same folder. Check that the URL uses port `3400`, and enter the password from step 6. ReClaim connects only as `reclaim_app`, never as root.
+
+### 13.3 Backing up and restoring the database
+
+Keep backups outside the project folder, and never commit or share them: they contain email addresses and password hashes.
+
+**Back up** while the database is running:
+```
+C:\xampp\mysql\bin\mysqldump.exe --defaults-file=.tools\mariadb-3400\admin.cnf --single-transaction --routines --triggers --events --hex-blob --default-character-set=utf8mb4 --databases reclaim_db > YOUR_BACKUP_FOLDER\reclaim_db.sql
+```
+
+**Restore** into a running instance. Do this only on a new, empty instance, or when you intend to replace what is there, because a dump replaces the tables it contains:
+```
+C:\xampp\mysql\bin\mysql.exe --defaults-file=.tools\mariadb-3400\admin.cnf < YOUR_BACKUP_FOLDER\reclaim_db.sql
+```
+Then log in and compare the row counts with what you expect:
+```
+SELECT COUNT(*) FROM reclaim_db.users;
+SELECT COUNT(*) FROM reclaim_db.items;
+```
+Accounts are not part of the dump, so on a new instance do steps 3, 4, 6 and 7 as well.
+
+**Photos are not in the database.** They are files in `.tools\apache-tomcat-10.1.60\reclaim-uploads`, so copy that folder too.
+
+**Before any database migration, always make a backup first.**
+
+### 13.4 Running and stopping
+
+**Start:**
 ```
 scripts\run.cmd
 ```
-Then open **http://localhost:8080/reclaim/**. To stop: `scripts\stop.cmd`.
+Then open **http://localhost:8080/reclaim/**.
 
-**What `run.cmd` does, step by step:**
-1. Loads settings from `config.cmd`.
-2. Checks if something is listening on port **3306** (MySQL). If not, starts XAMPP's MySQL.
-3. Runs `mvn clean package` → compiles code, **runs all 23 tests**, builds `target\reclaim.war`. If a test fails, it stops.
-4. Copies `reclaim.war` into Tomcat's `webapps` folder.
-5. Checks port **8080**. If Tomcat is not running → starts it. If it is running → Tomcat notices the new WAR and redeploys automatically.
+What `run.cmd` does, step by step:
+1. Loads the settings from `config.cmd`.
+2. Checks port **3400**. If nothing is listening, it starts the ReClaim database, using `.tools\mariadb-3400\my.ini` only. It refuses to start if that file points at XAMPP's data folder.
+3. Logs in to the database to prove it really is ours. If that fails, it stops with a clear error.
+4. Runs `mvn clean package`, which compiles the code, **runs all 23 tests** and builds `target\reclaim.war`. If a test fails, it stops.
+5. Copies `reclaim.war` into Tomcat's `webapps` folder and starts Tomcat if port **8080** is free.
+6. Waits until the application actually answers, and only then reports success.
 
-**What happens when Tomcat starts ReClaim:** it unpacks the WAR, `AppContextListener` runs, checks the DB connection and writes either `ReClaim started - database connection OK` or a clear "DATABASE IS NOT REACHABLE" message into the Tomcat console/log.
+**Stop. Always use this before shutting down your laptop:**
+```
+scripts\stop.cmd
+```
+It stops Tomcat, asks MariaDB to shut down properly, and waits until the database process has exited and its log records a clean shutdown. Switching off the laptop without it forces **crash recovery** on the next start. Closing the minimised "ReClaim Database" window does not stop the database; use `stop.cmd`.
 
-### 13.4 Build or test only
+**Never start the database any other way** (double-clicking `mysqld.exe`, XAMPP Control Panel, a hidden or `start /min mysqld.exe` launch). Without valid output handles, MariaDB writes its log lines *into its own table files*. We reproduced this on test copies; it is what damaged the system tables. The launch line in `run.cmd` is the tested, safe one.
+
+**Admin account (one time):** register on the website with your own strong password, then run
+```
+scripts\make-admin.cmd your.email@example.com
+```
+There is no built-in administrator and no default password. The change is recorded in the audit log.
+
+**After pulling new code with database changes:** run `scripts\setup-database.cmd` once (with the database running). It applies the files in `database\migrations` and is safe to run again. Back up first (Part 13.3).
+
+**What happens when Tomcat starts ReClaim:** it unpacks the WAR, `AppContextListener` runs and checks the database connection. It then writes either `ReClaim started - database connection OK` or a clear "DATABASE IS NOT REACHABLE" message to Tomcat's log.
+
+### 13.5 Why `.tools` must never be shared
+
+Never include the `.tools` folder in a ZIP, an email or a Git commit. On a working setup it contains:
+
+| Inside `.tools` | Why it must stay private |
+|---|---|
+| `mariadb-3400\data` | The real database: names, email addresses, phone numbers and password hashes |
+| `mariadb-3400\admin.cnf` | The database root password |
+| `apache-tomcat-10.1.60\reclaim-uploads` | Photos uploaded by users |
+| Any recovery or backup folders | Complete copies of databases, possibly including other projects |
+
+`src\main\resources\db.properties` also contains a password. Git ignores all of these, but **a normal folder ZIP does not**.
+
+**The safe way to share the project** is to let Git build the ZIP, because it contains committed files only:
+```
+git archive --format=zip -o ..\ReClaim-share.zip HEAD
+```
+The person receiving it follows Parts 13.1 and 13.2 to create their own database, with their own passwords.
+
+### 13.6 Build or test only
 
 ```
 scripts\build.cmd
 ```
-Shows each test class and a final line like `Tests run: 23, Failures: 0, Errors: 0`.
+Shows each test class and a final line like `Tests run: 23, Failures: 0, Errors: 0`. No database is needed for this.
 
-### 13.5 Troubleshooting
+### 13.7 Troubleshooting
 
 | Problem | Likely cause | Fix |
 |---|---|---|
-| Browser: "can't reach the database" page | MySQL not running, or wrong password in `db.properties` | Start MySQL in XAMPP; check `db.properties` |
-| Tomcat window closes immediately | Port 8080 already used (e.g. XAMPP's own Tomcat) | Stop the other program, or change Tomcat's port |
-| `BUILD FAILURE` | A test failed or code doesn't compile | Read the first error message in the output |
+| `Database login file not found` | `admin.cnf` has not been created | Follow Part 13.2, step 4 |
+| `Could not log in to the database` | The database failed to start, or another program uses port 3400 | Read `.tools\mariadb-3400\data\mariadb-3400.err`. To see what holds the port: `netstat -ano` |
+| Browser: "can't reach the database" page | Database stopped, or wrong password in `db.properties` | Run `scripts\run.cmd`; check `db.properties` |
+| `ReClaim did not answer` | Port 8080 is used by another program, such as XAMPP's Tomcat | Stop that program and run `scripts\run.cmd` again |
+| `Port 8080 is still in use` from `stop.cmd` | Another program holds the port | The database is still stopped properly; stop the other program separately |
+| `The build or a unit test failed` | A test failed or the code does not compile | Read the first error message in the output |
 | `mvn` not found | Maven path wrong | Fix the `MVN` line in `scripts\config.cmd` |
 | Tomcat error "Unable to establish loopback connection" | Windows temp folder restriction | Already handled by `CATALINA_OPTS` in `config.cmd` |
-| Login page says session expired | Page was open > 30 minutes (CSRF token/session expired) | Just submit again |
+| Login page says session expired | Page was open more than 30 minutes (CSRF token/session expired) | Just submit again |
 
 ---
 
@@ -807,7 +935,7 @@ Bugs found during manual testing and fixed: (a) "1match" missing a space — cau
 
 ## 15. How to demonstrate ReClaim to the teacher
 
-**Before:** run `scripts\run.cmd`, open `http://localhost:8080/reclaim/`, keep phpMyAdmin (`http://localhost/phpmyadmin`) open in another tab.
+**Before:** run `scripts\run.cmd`, open `http://localhost:8080/reclaim/`, and open a Command Prompt in the project folder for step 8. phpMyAdmin is not used, because it connects to XAMPP's MySQL rather than our database on port 3400.
 
 **Demo accounts** (password `Demo@2026` for all — these are fictional demo data, say so if asked):
 `dev.demo@example.com`, `mallika.demo@example.com`, `security.demo@example.com`
@@ -820,7 +948,7 @@ Bugs found during manual testing and fixed: (a) "1match" missing a space — cau
 5. The detail page shows a **~100% match** with the phone in the demo data. Explain the five bars.
 6. **Report Found**: "HP laptop charger", category Laptop / Tablet, Grey, Academic Block, today → matches the charger in the demo data.
 7. Show **My Reports** (match counts, Resolved/Close buttons), **Browse** (filters, search) and **Matches** (expand "How is the score calculated?").
-8. Show **phpMyAdmin → reclaim_db → users/items** — point out the password hash and the foreign key.
+8. Show the database from the command prompt: `C:\xampp\mysql\bin\mysql.exe --defaults-file=.tools\mariadb-3400\admin.cnf reclaim_db`, then `SHOW CREATE TABLE items;` (point out the foreign key) and `SELECT email, LEFT(password_hash, 12) FROM users;` (the password is stored only as a hash).
 9. **Log out**, try `/dashboard` → redirected to login. Log in again.
 10. Optionally run `scripts\build.cmd` to show **23 tests passing**.
 
@@ -871,7 +999,10 @@ Two tables, `users` 1–N `items` via foreign key `user_id`, primary keys, uniqu
 Tomcat 10.1 supports the modern `jakarta.servlet` API; XAMPP's Tomcat 8.5 only supports old `javax.servlet` and is end-of-life.
 
 **Q: Why MariaDB if the proposal says MySQL?**
-MariaDB is MySQL-compatible (same SQL and driver) and comes with XAMPP. The code works on MySQL too.
+MariaDB is MySQL-compatible (same SQL and driver) and comes with XAMPP. The code uses standard MySQL SQL and the MySQL driver, so it should run on MySQL too, though we have not tested that.
+
+**Q: Why does the database run on port 3400 instead of XAMPP's 3306?**
+XAMPP's system tables were damaged because MariaDB had been started without valid output handles (hidden or detached launches, including an earlier version of our own `run.cmd`). In that state it writes its log lines into table files. We proved this on disposable copies, recovered the data, verified it table by table and restored it into an independent instance, keeping the damaged files untouched. `run.cmd` now uses a tested launch line, and both scripts check that they are dealing with this project's own database before acting.
 
 **Q: How do photos work?**
 Uploaded with `@MultipartConfig`, checked (size, real file type from first bytes), saved with Java I/O under a random UUID name outside the web folder, served by `ImageServlet`.
@@ -951,7 +1082,7 @@ Recommended way of working: each member works on a **Git branch**, opens a pull 
 
 ### 18.4 Immediate to-do list
 
-- [ ] Create the GitHub repository and push (do **not** push `db.properties`).
+- [ ] Create the GitHub repository and push (do **not** push `db.properties` or `.tools`).
 - [ ] Commit the Phase-II documents in `docs/`.
 - [ ] Each member sets up the project on their own computer (Part 13) and runs the demo once.
 - [ ] Fill the placeholders in the PPT: mentor, semester, section, domain, PBL subject names, individual contributions.

@@ -2,25 +2,29 @@
 
 A Java web application that helps students and staff of **Graphic Era University** recover lost
 belongings. Users report lost or found items, browse all reports and get **automatically scored
-matches** between lost and found reports.
+matches** between lost and found reports. Found items are handed in to the college Lost & Found /
+Administration office, which confirms custody and returns each item to its verified owner.
 
 MCA Major Project · Team Vision: Kartik Maithani (lead), Mallika Rana, Dev Parashar
 
 **Stack:** Java · JSP · Jakarta Servlets · JSTL · JDBC · MySQL · Apache Tomcat 10.1 · MVC · JavaBeans · Maven
 
-## Project Objective
-
-The objective of ReClaim is to provide a centralized platform for reporting, searching, and recovering lost belongings within the university campus. The application uses rule-based matching to help users identify potentially related lost and found reports, making the recovery process more organized and efficient.
-
-## Features (current milestone)
+## Features
 | Module | What works |
 |---|---|
-| 1. Authentication | Registration with validation, login/logout, session-based access control, profile editing, password change, "remember my email" cookie |
-| 2. Reporting | Report LOST or FOUND items (category, colour, location, date, description, optional photo), My Reports, status tracking |
-| 3. Browse + Matching | Keyword search and filters, rule-based matching with a score out of 100 and a per-attribute breakdown |
+| 1. Authentication | Registration with validation, login/logout, session-based access control, profile editing, password change, "remember my email" cookie, deactivated accounts blocked |
+| 2. Reporting | LOST and FOUND reports: grouped GEU campus locations (with "specify" detail), incident date and optional time range, description of at least 10 characters, optional photo, My Reports, status tracking |
+| 3. Browse + Matching | Keyword search and filters; rule-based matching with a score out of 100, a per-attribute breakdown and a separate time bonus |
+| 4. Official custody | Found reports can be published incomplete and completed later; the finder declares the handover; only an administrator confirms physical receipt. A public notice stays until then |
+| 5. Claims | Claimants explain and give private identifying details; ownership is verified at the office and decided by an administrator only |
+| 6. Admin module | Dashboard, custody verification, claim decisions with evidence, report moderation, account activation, audit log |
+
+Ownership is checked at three levels: public matching (level 1), private identifying details that only
+administrators can see (level 2), and physical verification of evidence at the office (level 3).
 
 Security: salted PBKDF2 password hashing, prepared statements only, CSRF tokens on every form,
-session-fixation protection, output escaping, photo type checked from file content, least-privilege DB user.
+session-fixation protection, output escaping, photo type checked from file content, least-privilege DB user,
+server-side role checks on every admin request, transactions with an audit row for every admin action.
 
 ## Architecture
 ```
@@ -33,30 +37,28 @@ See [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) for the package layout, conventions
 
 ## Prerequisites
 - JDK 17 or newer
-- MySQL 8 or MariaDB 10.4+ (XAMPP works)
+- MariaDB 10.4 programs (from XAMPP), used with an independent database instance on port 3400
 - Apache Tomcat 10.1 (the scripts expect a portable copy in `.tools/apache-tomcat-10.1.60`)
 - Maven 3.9 (standalone or IntelliJ's bundled copy)
 
 ## Setup (first time)
-1. Start MySQL (XAMPP Control Panel → MySQL → Start).
-2. Create the schema and load the demo data:
-   ```bash
-   scripts\setup-database.cmd sample
-   ```
-3. Create the application's database account:
-   - Open `database/create_app_user.sql` and replace both occurrences of `CHANGE_ME_PASSWORD` with a password of your choice.
-   - Run the script as the MySQL root user.
+Follow **Part 13 of [docs/ReClaim_Team_Guide.md](docs/ReClaim_Team_Guide.md)**. It creates the database instance in
+`.tools/mariadb-3400`, the schema, the restricted application account and your local `db.properties`.
 
-4. Configure the application:
-   - Copy `src/main/resources/db.properties.example` to `src/main/resources/db.properties`.
-   - Enter the same database username and password in `db.properties`.
-   - Do not commit `db.properties`; it contains local credentials and is excluded by `.gitignore`.
+`scripts\setup-database.cmd` creates the schema and then applies every migration in `database/migrations`
+(safe to re-run; take a backup first on a database with real data).
+
+**Administrator:** there is no built-in admin account or default password. Register normally on the
+website with a strong password, then run `scripts\make-admin.cmd your.email@example.com` once.
+
+Do not start XAMPP's MySQL or Tomcat for ReClaim. Never share the `.tools` folder or `db.properties`;
+to share the project, use `git archive --format=zip -o ..\ReClaim-share.zip HEAD`.
 
 ## Run
 ```bash
 scripts\run.cmd
 ```
-Then open **http://localhost:8080/reclaim/**. Stop Tomcat with `scripts\stop.cmd`.
+Then open **http://localhost:8080/reclaim/**. Stop Tomcat and the database with `scripts\stop.cmd`.
 
 Run the unit tests only:
 ```bash
@@ -69,30 +71,11 @@ Password for all: `Demo@2026`
 - `mallika.demo@example.com`
 - `security.demo@example.com`
 
-## Suggested demo flow (about 5 minutes)
-1. **Register** a new student account (show a validation error first, e.g. mismatched passwords).
-2. **Log in** and land on the dashboard.
-3. **Report Lost**: "Samsung phone", Mobile Phone, Black, Library, yesterday,
-   "Black Samsung Galaxy phone with a transparent cover".
-4. You're taken to the report page: it shows a **~100% match** with the phone Dev found, with the
-   score breakdown for category, colour, location, date and description.
-5. **Report Found**: "HP laptop charger", category *Laptop / Tablet*, Grey, Academic Block, today.
-   It matches the charger Mallika lost.
-6. Show **My Reports** (match counts, status buttons), **Browse** (filters and search) and **Matches**.
-7. Show the rows in MySQL (phpMyAdmin → `reclaim_db` → `items`, `users`: passwords are hashed).
-8. **Log out**, try opening `/dashboard` (you're redirected to login), then **log in** again.
+## Demonstration
+The step-by-step final demonstration is in [docs/Final_Demo_Script.md](docs/Final_Demo_Script.md).
 
-## Testing
-
-ReClaim includes JUnit 5 unit tests for matching scores, text similarity, password utilities, input validation, and image detection.
-
-To run the unit tests, execute:
-
-```bash
-scripts/build.cmd
-```
-
-The test results can be reviewed in the Maven build output.
+Existing sample reports keep their original campus zones (for example "Library"); new reports use the
+grouped GEU locations, so build demo matches from new reports as the script describes.
 
 ## Project structure
 ```
