@@ -59,7 +59,7 @@
 | **Module 3** — Browse, search, filters, automatic matching | ✅ Built and tested | Lost and found reports are scored against each other |
 | Automated tests | ✅ 23 tests, all passing | Matching rules, passwords, validation, image checks |
 | Module 4 — Claims & ownership verification | ⏳ Planned | Next phase |
-| Notifications / real-time updates | ⏳ Planned | Next phase |
+| Notifications / real-time updates | ✅ Done | Final changes (see docs/FINAL_CHANGES.md) |
 | Admin dashboard | ⏳ Planned | Next phase |
 | Deployment on a live server | ⏳ Planned | Final phase |
 

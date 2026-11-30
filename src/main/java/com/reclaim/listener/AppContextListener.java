@@ -8,6 +8,7 @@ import com.reclaim.model.Colour;
 import com.reclaim.model.ItemStatus;
 import com.reclaim.model.UserType;
 import com.reclaim.service.ImageStorageService;
+import com.reclaim.service.NotificationService;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -27,9 +28,11 @@ import java.util.zip.CRC32;
 
 /**
  * Runs once when Tomcat starts / stops the application.
- *  - start: verifies the database connection, prepares the image folder and
- *           publishes the dropdown lists (categories, colours, ...) to all JSPs;
- *  - stop : unregisters the JDBC driver so Tomcat can unload the app cleanly.
+ *  - start: verifies the database connection, prepares the image folder,
+ *           publishes the dropdown lists (categories, colours, ...) to all JSPs
+ *           and starts the background matching workers (ExecutorService);
+ *  - stop : stops the workers and unregisters the JDBC driver so Tomcat can
+ *           unload the app cleanly.
  */
 @WebListener
 public class AppContextListener implements ServletContextListener {
@@ -50,6 +53,7 @@ public class AppContextListener implements ServletContextListener {
         ctx.setAttribute("assetVersion", assetVersion(ctx));
 
         ImageStorageService.initialise(ctx);
+        NotificationService.startBackgroundWorkers();
 
         try (Connection ignored = DBConnection.getConnection()) {
             LOG.info("ReClaim started - database connection OK (" + DBConnection.describe() + ")");
@@ -78,6 +82,7 @@ public class AppContextListener implements ServletContextListener {
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
+        NotificationService.stopBackgroundWorkers();
         ClassLoader appLoader = Thread.currentThread().getContextClassLoader();
         Enumeration<Driver> drivers = DriverManager.getDrivers();
         while (drivers.hasMoreElements()) {

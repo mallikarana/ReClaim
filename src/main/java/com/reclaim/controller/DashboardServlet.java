@@ -30,6 +30,11 @@ public class DashboardServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         User user = WebUtil.currentUser(request);
+        if (user.isAdmin()) {
+            // Administrators have their own interface: the admin console is their dashboard.
+            WebUtil.redirect(request, response, "/admin");
+            return;
+        }
 
         Map<String, Integer> mine = itemService.countByUser(user.getId());
         request.setAttribute("myLostOpen", mine.getOrDefault("LOST_OPEN", 0));

@@ -6,7 +6,6 @@
 <div class="container">
     <div class="page-head"><div><p class="eyebrow">Admin module</p><h1>Claims</h1>
         <p class="muted">Review each claim with the claimant at the office, check their evidence, then record the decision.</p></div></div>
-    <%@ include file="/WEB-INF/views/admin/nav.jspf" %>
 
     <nav class="pills-nav">
         <c:forEach var="s" items="${['ALL','PENDING','APPROVED','REJECTED','WITHDRAWN']}">

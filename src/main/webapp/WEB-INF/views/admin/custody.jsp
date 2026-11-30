@@ -6,7 +6,6 @@
 <div class="container">
     <div class="page-head"><div><p class="eyebrow">Admin module</p><h1>Found items awaiting official handover</h1>
         <p class="muted">Open a report, inspect the item at the counter and confirm receipt. Reports whose finder declared a handover are listed first.</p></div></div>
-    <%@ include file="/WEB-INF/views/admin/nav.jspf" %>
 
     <c:choose>
         <c:when test="${empty items}"><div class="empty card"><ui:icon name="check" size="32"/><h3>Nothing is waiting</h3></div></c:when>

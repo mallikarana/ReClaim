@@ -1,9 +1,0 @@
-<%-- Admin module sub-navigation. Pages set "adminTab" before including it. --%>
-<nav class="tabs admin-tabs" aria-label="Admin sections">
-    <a href="${ctx}/admin" class="${adminTab == 'dashboard' ? 'active' : ''}">Dashboard</a>
-    <a href="${ctx}/admin/custody" class="${adminTab == 'custody' ? 'active' : ''}">Custody</a>
-    <a href="${ctx}/admin/claims" class="${adminTab == 'claims' ? 'active' : ''}">Claims</a>
-    <a href="${ctx}/admin/reports" class="${adminTab == 'reports' ? 'active' : ''}">Reports</a>
-    <a href="${ctx}/admin/users" class="${adminTab == 'users' ? 'active' : ''}">Users</a>
-    <a href="${ctx}/admin/audit" class="${adminTab == 'audit' ? 'active' : ''}">Audit log</a>
-</nav>

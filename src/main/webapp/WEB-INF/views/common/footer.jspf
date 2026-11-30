@@ -1,4 +1,4 @@
-<%-- Shared page footer --%>
+<%-- Shared page footer (same for users, administrators and guests) --%>
 </main>
 <footer class="footer">
     <div class="container footer__inner">
@@ -9,6 +9,7 @@
         <div class="footer__meta">MCA Major Project · Team Vision</div>
     </div>
 </footer>
+<div class="toast-stack" data-toasts aria-live="polite"></div>
 <script src="${ctx}/assets/js/app.js?v=${applicationScope.assetVersion}"></script>
 </body>
 </html>

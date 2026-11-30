@@ -195,6 +195,20 @@ public class UserDAO {
         }
     }
 
+    /** Ids of every active administrator: the recipients of claim notifications. */
+    public List<Integer> findActiveAdminIds() {
+        String sql = "SELECT id FROM users WHERE role = 'ADMIN' AND is_active = 1";
+        List<Integer> ids = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) ids.add(rs.getInt(1));
+            return ids;
+        } catch (SQLException e) {
+            throw fail("list administrators", e);
+        }
+    }
+
     /** Converts the current ResultSet row into a User bean. */
     private User map(ResultSet rs) throws SQLException {
         return map(rs, true);

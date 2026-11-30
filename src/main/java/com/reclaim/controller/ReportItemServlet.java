@@ -7,6 +7,7 @@ import com.reclaim.model.ItemType;
 import com.reclaim.model.ReportForm;
 import com.reclaim.model.User;
 import com.reclaim.service.ItemService;
+import com.reclaim.service.NotificationService;
 import com.reclaim.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
@@ -36,6 +37,7 @@ public class ReportItemServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private final ItemService itemService = new ItemService();
+    private final NotificationService notificationService = new NotificationService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -80,6 +82,8 @@ public class ReportItemServlet extends HttpServlet {
                 }
                 WebUtil.flash(request, "success", message);
             }
+            // Look for new potential matches in the background and notify both reporters.
+            notificationService.checkMatchesInBackground(item.getId());
             WebUtil.redirect(request, response, "/item?id=" + item.getId());
         } catch (ValidationException e) {
             request.setAttribute("errors", e.getFieldErrors());

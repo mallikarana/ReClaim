@@ -21,14 +21,21 @@ public class ClaimService {
 
     private final ClaimDAO claimDAO;
     private final ItemDAO itemDAO;
+    private final NotificationService notificationService;
 
     public ClaimService() {
-        this(new ClaimDAO(), new ItemDAO());
+        this(new ClaimDAO(), new ItemDAO(), new NotificationService());
     }
 
+    /** For unit tests: no notifications are sent. */
     public ClaimService(ClaimDAO claimDAO, ItemDAO itemDAO) {
+        this(claimDAO, itemDAO, NotificationService.none());
+    }
+
+    public ClaimService(ClaimDAO claimDAO, ItemDAO itemDAO, NotificationService notificationService) {
         this.claimDAO = claimDAO;
         this.itemDAO = itemDAO;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -78,6 +85,7 @@ public class ClaimService {
             throw new ValidationException("claim", "Only open Found reports can be claimed.");
         }
         claim.setPrivateDetails(null); // never kept outside the admin module
+        notificationService.claimSubmitted(claim, item);
         return claim;
     }
 
@@ -94,5 +102,6 @@ public class ClaimService {
         if (!claimDAO.withdraw(claimId, claimantId)) {
             throw new ValidationException("claim", "Only your own pending claims can be withdrawn.");
         }
+        notificationService.claimWithdrawn(claimId, claimantId);
     }
 }

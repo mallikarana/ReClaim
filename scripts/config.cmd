@@ -14,9 +14,7 @@ rem restricted Windows temp folders can stop Tomcat's HTTP connector from starti
 set "CATALINA_OPTS=-Djdk.net.unixdomain.tmpdir=%CATALINA_HOME%\temp"
 
 rem Maven: use "mvn" from PATH if available, otherwise IntelliJ's bundled Maven
-set "MVN=mvn"
-where mvn >nul 2>nul
-if errorlevel 1 set "MVN=C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2023.3.2\plugins\maven\lib\maven3\bin\mvn.cmd"
+set "MVN=C:\Program Files\Apache\apache-maven-3.10.0\bin\mvn.cmd"
 
 rem MariaDB programs come from XAMPP, but the data lives in an independent instance.
 rem These scripts must never start MySQL on XAMPP's own data directory.

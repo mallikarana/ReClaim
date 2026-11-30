@@ -39,6 +39,7 @@ public class AdminService {
     private final ClaimDAO claimDAO = new ClaimDAO();
     private final UserDAO userDAO = new UserDAO();
     private final AuditDAO auditDAO = new AuditDAO();
+    private final NotificationService notificationService = new NotificationService();
 
     /** One unit of work inside a transaction. */
     private interface Work {
@@ -99,6 +100,7 @@ public class AdminService {
                 throw new ValidationException("custody", "The office has already received this item.");
             }
             itemDAO.setCustody(con, itemId, CustodyStatus.RECEIVED, adminId, cleanNote);
+            notificationService.custodyReceived(con, item);
             auditDAO.log(con, adminId, "CUSTODY_RECEIVED", "ITEM", itemId,
                     "Finder declared: " + (item.getFinderHandover() == null ? "nothing yet" : item.getFinderHandover().getLabel())
                             + (cleanNote == null ? "" : ". Note: " + cleanNote));
@@ -120,6 +122,7 @@ public class AdminService {
                 throw new ValidationException("custody", "The finder has not declared a handover for this report.");
             }
             itemDAO.setCustody(con, itemId, CustodyStatus.DECLARATION_REJECTED, adminId, cleanReason);
+            notificationService.declarationRejected(con, item, cleanReason);
             auditDAO.log(con, adminId, "CUSTODY_DECLARATION_REJECTED", "ITEM", itemId, cleanReason);
         });
     }
@@ -154,7 +157,13 @@ public class AdminService {
             itemDAO.adminSetStatus(con, itemId, newStatus);
             auditDAO.log(con, adminId, newStatus == ItemStatus.CLOSED ? "REPORT_CLOSED" : "REPORT_REOPENED",
                     "ITEM", itemId, cleanReason);
+            if (item.getStatus() != newStatus) {
+                notificationService.reportStatusChanged(con, item, newStatus, cleanReason);
+            }
         });
+        if (newStatus == ItemStatus.OPEN) {
+            notificationService.checkMatchesInBackground(itemId); // a re-opened report can match again
+        }
     }
 
     // ------------------------------------------------------------------
@@ -234,12 +243,20 @@ public class AdminService {
                 claimDAO.decide(con, claimId, ClaimStatus.APPROVED, adminId, cleanNote, cleanEvidence);
                 auditDAO.log(con, adminId, override ? "CLAIM_OVERRIDE_APPROVED" : "CLAIM_APPROVED", "CLAIM", claimId,
                         cleanNote + " | Evidence: " + cleanEvidence);
+                notificationService.claimDecided(con, claim, item.getTitle(), ClaimStatus.APPROVED, cleanNote, false);
                 for (int otherId : claimDAO.otherPendingIds(con, item.getId(), claimId)) {
                     claimDAO.decide(con, otherId, ClaimStatus.REJECTED, adminId,
                             "Another claim on this item was verified and approved (claim #" + claimId + ").", null);
                     auditDAO.log(con, adminId, "CLAIM_AUTO_REJECTED", "CLAIM", otherId, "Claim #" + claimId + " approved");
+                    Claim other = claimDAO.lockAndFindForAdmin(con, otherId);
+                    if (other != null) {
+                        notificationService.claimDecided(con, other, item.getTitle(), ClaimStatus.REJECTED, null, true);
+                    }
                 }
                 itemDAO.adminSetStatus(con, item.getId(), ItemStatus.RESOLVED);
+                if (item.getUserId() != claim.getClaimantId()) {
+                    notificationService.reportStatusChanged(con, item, ItemStatus.RESOLVED, null); // tell the finder
+                }
                 auditDAO.log(con, adminId, "ITEM_RESOLVED", "ITEM", item.getId(), "Returned to the claimant of claim #" + claimId);
                 if (claim.getLostItemId() != null) {
                     Item lost = itemDAO.lockAndFind(con, claim.getLostItemId());
@@ -251,10 +268,12 @@ public class AdminService {
             } else {
                 claimDAO.decide(con, claimId, ClaimStatus.REJECTED, adminId, cleanNote, cleanEvidence);
                 auditDAO.log(con, adminId, override ? "CLAIM_OVERRIDE_REJECTED" : "CLAIM_REJECTED", "CLAIM", claimId, cleanNote);
+                notificationService.claimDecided(con, claim, item.getTitle(), ClaimStatus.REJECTED, cleanNote, false);
                 if (claim.getStatus() == ClaimStatus.APPROVED && item.getStatus() == ItemStatus.RESOLVED) {
                     // A disputed return: the item is open again for the right owner.
                     itemDAO.adminSetStatus(con, item.getId(), ItemStatus.OPEN);
                     auditDAO.log(con, adminId, "ITEM_REOPENED", "ITEM", item.getId(), "Approval of claim #" + claimId + " overturned");
+                    notificationService.reportStatusChanged(con, item, ItemStatus.OPEN, "the earlier claim approval was overturned");
                 }
             }
         });

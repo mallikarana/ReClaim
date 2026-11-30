@@ -38,7 +38,7 @@ public class LoginServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         if (WebUtil.currentUser(request) != null) {
-            WebUtil.redirect(request, response, "/dashboard");
+            WebUtil.redirect(request, response, WebUtil.currentUser(request).isAdmin() ? "/admin" : "/dashboard");
             return;
         }
         // Pre-fill the email: just registered > remembered cookie.
@@ -75,7 +75,9 @@ public class LoginServlet extends HttpServlet {
             rememberEmail(request, response, user.getEmail(), request.getParameter("rememberEmail") != null);
 
             WebUtil.flash(request, "success", "Welcome back, " + user.getFirstName() + "!");
-            WebUtil.redirect(request, response, isSafeTarget(target) ? target : "/dashboard");
+            // Role-based home: administrators get the admin console, everyone else the user dashboard.
+            String home = user.isAdmin() ? "/admin" : "/dashboard";
+            WebUtil.redirect(request, response, isSafeTarget(target) ? target : home);
         } catch (ValidationException e) {
             request.setAttribute("errors", e.getFieldErrors());
             request.setAttribute("email", email);

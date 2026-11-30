@@ -6,7 +6,6 @@
 <div class="container">
     <div class="page-head"><div><p class="eyebrow">Admin module</p><h1>All reports</h1>
         <p class="muted">Open a report to moderate it, view private details or manage custody (newest 100).</p></div></div>
-    <%@ include file="/WEB-INF/views/admin/nav.jspf" %>
 
     <form action="${ctx}/admin/reports" method="get" class="filters card" role="search">
         <div class="filters__search"><ui:icon name="search" size="18"/>

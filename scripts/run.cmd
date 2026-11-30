@@ -95,8 +95,11 @@ if not "%APP_LOGIN%"=="0" (
 echo       The database is running and healthy.
 
 echo [2/3] Building ReClaim...
+echo Project root: %RECLAIM_ROOT%
+echo Maven command: %MVN%
 pushd "%RECLAIM_ROOT%"
-call "%MVN%" -B -q clean package
+call "%MVN%" -B clean package
+echo Maven returned: %errorlevel%
 if errorlevel 1 (
     popd
     echo ERROR: The build or a unit test failed. See the messages above.

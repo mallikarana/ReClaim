@@ -6,7 +6,6 @@
 <div class="container">
     <div class="page-head"><div><p class="eyebrow">Admin module · Report #${item.id}</p><h1><c:out value="${item.title}"/></h1></div>
         <div class="page-head__actions"><a class="btn btn--ghost btn--sm" href="${ctx}/item?id=${item.id}">Public view</a></div></div>
-    <%@ include file="/WEB-INF/views/admin/nav.jspf" %>
 
     <div class="admin-columns">
         <article class="card admin-panel">

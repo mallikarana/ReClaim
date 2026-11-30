@@ -11,7 +11,6 @@
             <p class="muted">Confirm handovers, verify ownership and keep the reports and accounts in order.</p>
         </div>
     </div>
-    <%@ include file="/WEB-INF/views/admin/nav.jspf" %>
 
     <section class="stats">
         <a class="stat card" href="${ctx}/admin/custody">

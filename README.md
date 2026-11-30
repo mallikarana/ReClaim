@@ -17,7 +17,8 @@ MCA Major Project · Team Vision: Kartik Maithani (lead), Mallika Rana, Dev Para
 | 3. Browse + Matching | Keyword search and filters; rule-based matching with a score out of 100, a per-attribute breakdown and a separate time bonus |
 | 4. Official custody | Found reports can be published incomplete and completed later; the finder declares the handover; only an administrator confirms physical receipt. A public notice stays until then |
 | 5. Claims | Claimants explain and give private identifying details; ownership is verified at the office and decided by an administrator only |
-| 6. Admin module | Dashboard, custody verification, claim decisions with evidence, report moderation, account activation, audit log |
+| 6. Admin module | Administrator navigation in the shared top bar (same design as users): dashboard, custody verification, claim decisions with evidence, report moderation, account activation, audit log |
+| 7. Notifications | Bell with unread count, dropdown and history page; stored in MariaDB; mark as read / mark all as read; AJAX polling every 30 s with live pop-ups; background match checks on an ExecutorService |
 
 Ownership is checked at three levels: public matching (level 1), private identifying details that only
 administrators can see (level 2), and physical verification of evidence at the office (level 3).
@@ -47,6 +48,10 @@ Follow **Part 13 of [docs/ReClaim_Team_Guide.md](docs/ReClaim_Team_Guide.md)**. 
 
 `scripts\setup-database.cmd` creates the schema and then applies every migration in `database/migrations`
 (safe to re-run; take a backup first on a database with real data).
+
+**Upgrading an existing database for the final changes:** run `scripts\setup-database.cmd` again (it applies the
+new `database/migrations/003_notifications.sql`, which only adds the `notifications` table). Existing data and
+accounts are untouched. See [docs/FINAL_CHANGES.md](docs/FINAL_CHANGES.md).
 
 **Administrator:** there is no built-in admin account or default password. Register normally on the
 website with a strong password, then run `scripts\make-admin.cmd your.email@example.com` once.

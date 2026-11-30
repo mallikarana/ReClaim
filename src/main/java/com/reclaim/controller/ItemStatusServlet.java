@@ -4,6 +4,7 @@ import com.reclaim.exception.ValidationException;
 import com.reclaim.model.ItemStatus;
 import com.reclaim.model.User;
 import com.reclaim.service.ItemService;
+import com.reclaim.service.NotificationService;
 import com.reclaim.util.WebUtil;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -18,6 +19,7 @@ public class ItemStatusServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
     private final ItemService itemService = new ItemService();
+    private final NotificationService notificationService = new NotificationService();
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -33,6 +35,9 @@ public class ItemStatusServlet extends HttpServlet {
                 case OPEN -> "The report is open again and will be included in matching.";
             };
             WebUtil.flash(request, "success", message);
+            if (newStatus == ItemStatus.OPEN) {
+                notificationService.checkMatchesInBackground(itemId); // matching again: new pairs may appear
+            }
         } catch (ValidationException e) {
             WebUtil.flash(request, "error", e.getFieldErrors().values().iterator().next());
         }

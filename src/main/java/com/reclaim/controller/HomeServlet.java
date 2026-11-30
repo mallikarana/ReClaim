@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /**
  * Application root ("/reclaim/"). Guests see the landing page;
- * logged-in users go straight to their dashboard.
+ * logged-in users go straight to their dashboard (administrators to the admin console).
  */
 @WebServlet("")
 public class HomeServlet extends HttpServlet {
@@ -22,7 +22,7 @@ public class HomeServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         if (WebUtil.currentUser(request) != null) {
-            WebUtil.redirect(request, response, "/dashboard");
+            WebUtil.redirect(request, response, WebUtil.currentUser(request).isAdmin() ? "/admin" : "/dashboard");
             return;
         }
         WebUtil.render(request, response, "home");

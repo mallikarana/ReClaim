@@ -1,0 +1,25 @@
+<%-- Notification bell with unread badge and dropdown (included by header.jspf).
+     Works without JavaScript: the bell is a plain link to /notifications.
+     app.js turns it into a dropdown and polls /notifications/poll every 30 seconds. --%>
+<c:set var="unreadCount" value="${empty unreadNotifications ? 0 : unreadNotifications}"/>
+<div class="notif" data-notif
+     data-poll-url="${ctx}/notifications/poll"
+     data-read-url="${ctx}/notifications/read"
+     data-read-all-url="${ctx}/notifications/read-all">
+    <a href="${ctx}/notifications" class="notif__bell ${activeNav == 'notifications' ? 'active' : ''}"
+       aria-label="Notifications${unreadCount > 0 ? ' (' += unreadCount += ' unread)' : ''}"
+       aria-haspopup="true" aria-expanded="false" data-notif-toggle title="Notifications">
+        <ui:icon name="bell" size="20"/>
+        <span class="notif__badge" data-notif-count ${unreadCount > 0 ? '' : 'hidden'}>${unreadCount > 99 ? '99+' : unreadCount}</span>
+    </a>
+    <div class="notif__panel" data-notif-panel hidden role="dialog" aria-label="Notifications">
+        <div class="notif__head">
+            <b>Notifications</b>
+            <button type="button" class="link-btn" data-notif-read-all>Mark all as read</button>
+        </div>
+        <ul class="notif__list" data-notif-list>
+            <li class="notif__empty">Loading…</li>
+        </ul>
+        <a class="notif__foot" href="${ctx}/notifications">View all notifications <ui:icon name="arrow-right" size="14"/></a>
+    </div>
+</div>

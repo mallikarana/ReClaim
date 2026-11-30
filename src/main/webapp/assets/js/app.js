@@ -107,29 +107,20 @@
         update();
     });
 
-    // Report form: switch LOST / FOUND theme and texts without reloading
+    // Report form. Report Lost and Report Found are separate pages: the type is
+    // fixed by the page (hidden field), so the form only adapts its own sections.
     var reportForm = document.querySelector('[data-report-form]');
     if (reportForm) {
-        var applyType = function (type) {
-            var lost = type === 'LOST';
-            reportForm.classList.toggle('theme-lost', lost);
-            reportForm.classList.toggle('theme-found', !lost);
-            document.querySelectorAll('[data-lost][data-found]').forEach(function (el) {
-                el.textContent = el.getAttribute(lost ? 'data-lost' : 'data-found');
-            });
-            var title = document.querySelector('[data-type-title]');
-            if (title) document.title = title.textContent + ' · ReClaim';
-        };
-        reportForm.querySelectorAll('input[name=type]').forEach(function (radio) {
-            radio.addEventListener('change', function () { applyType(radio.value); showFor(radio.value); });
-        });
-
         var currentType = function () {
             var fixed = reportForm.querySelector('[data-fixed-type]');
-            if (fixed) return fixed.value;
-            var checked = reportForm.querySelector('input[name=type]:checked');
-            return checked ? checked.value : 'LOST';
+            return fixed ? fixed.value : 'LOST';
         };
+
+        // Never bring back half-filled data when the page is restored from the
+        // browser's back/forward cache (e.g. after switching Report Lost <-> Found).
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted && !document.querySelector('.alert--error')) reportForm.reset();
+        });
 
         // Handover: the details are needed only when the finder says it was handed over
         var handoverFields = reportForm.querySelector('[data-handover-fields]');
@@ -271,4 +262,163 @@
     document.querySelectorAll('[data-autosubmit]').forEach(function (el) {
         el.addEventListener('change', function () { el.form.submit(); });
     });
+
+    // ---------------------------------------------------------------------
+    //  Notifications: bell badge, dropdown, AJAX polling every 30 seconds
+    //  The data always comes from the server (MariaDB); the browser keeps only
+    //  the id of the newest notification it has already shown, to avoid
+    //  showing the same pop-up twice.
+    // ---------------------------------------------------------------------
+    var notif = document.querySelector('[data-notif]');
+    if (notif && window.fetch) {
+        var POLL_MS = 30000;
+        var SEEN_KEY = 'reclaim.notif.lastSeenId';
+        var bell = notif.querySelector('[data-notif-toggle]');
+        var badge = notif.querySelector('[data-notif-count]');
+        var panel = notif.querySelector('[data-notif-panel]');
+        var list = notif.querySelector('[data-notif-list]');
+        var readAll = notif.querySelector('[data-notif-read-all]');
+        var toasts = document.querySelector('[data-toasts]');
+        var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        var stopped = false;
+        var lastSeen = null;
+        try { lastSeen = parseInt(sessionStorage.getItem(SEEN_KEY), 10); } catch (ignore) { /* storage unavailable */ }
+        if (isNaN(lastSeen)) lastSeen = null;
+
+        var ICONS = {
+            zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+            help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+            check: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+            'x-circle': '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
+            refresh: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>'
+        };
+        var svg = function (name) {
+            return '<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.refresh) + '</svg>';
+        };
+        var el = function (tag, cls, text) {
+            var e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text) e.textContent = text; // textContent: notification text is never parsed as HTML
+            return e;
+        };
+
+        var setCount = function (n) {
+            badge.textContent = n > 99 ? '99+' : String(n);
+            badge.hidden = n <= 0;
+            bell.setAttribute('aria-label', 'Notifications' + (n > 0 ? ' (' + n + ' unread)' : ''));
+        };
+
+        var renderList = function (items) {
+            list.innerHTML = '';
+            if (!items.length) {
+                list.appendChild(el('li', 'notif__empty', 'No notifications yet.'));
+                return;
+            }
+            items.forEach(function (n) {
+                var li = el('li', 'notif__item' + (n.read ? '' : ' is-unread') + ' notif__item--' + n.type);
+                var a = el('a', 'notif__link');
+                a.href = n.url;
+                var icon = el('span', 'notif__icon');
+                icon.innerHTML = svg(n.icon);
+                var body = el('span', 'notif__body');
+                body.appendChild(el('span', 'notif__title', n.title));
+                body.appendChild(el('span', 'notif__msg', n.message));
+                var meta = el('span', 'notif__meta', n.time + (n.reference ? ' · ' + n.reference : ''));
+                meta.title = n.date;
+                body.appendChild(meta);
+                a.appendChild(icon);
+                a.appendChild(body);
+                li.appendChild(a);
+                list.appendChild(li);
+            });
+        };
+
+        var toast = function (n, extra) {
+            if (!toasts) return;
+            var t = el('div', 'toast toast--' + n.type);
+            t.setAttribute('role', 'status');
+            var icon = el('span', 'toast__icon');
+            icon.innerHTML = svg(n.icon);
+            var body = el('div', 'toast__body');
+            body.appendChild(el('b', null, n.title));
+            body.appendChild(el('p', null, n.message));
+            if (extra > 0) body.appendChild(el('small', null, '+ ' + extra + ' more new notification' + (extra > 1 ? 's' : '')));
+            var open = el('a', 'btn btn--primary btn--xs', 'View');
+            open.href = n.url;
+            body.appendChild(open);
+            var close = el('button', 'toast__close', '×');
+            close.type = 'button';
+            close.setAttribute('aria-label', 'Dismiss');
+            close.addEventListener('click', function () { t.remove(); });
+            t.appendChild(icon);
+            t.appendChild(body);
+            t.appendChild(close);
+            toasts.appendChild(t);
+            setTimeout(function () { t.classList.add('is-leaving'); setTimeout(function () { t.remove(); }, 400); }, 9000);
+        };
+
+        var apply = function (data) {
+            setCount(data.unread);
+            if (!panel.hidden) renderList(data.items);
+            // Live update: pop up notifications that arrived since the last check
+            if (lastSeen !== null && data.latestId > lastSeen) {
+                var fresh = data.items.filter(function (n) { return n.id > lastSeen && !n.read; });
+                if (fresh.length) toast(fresh[0], fresh.length - 1);
+            }
+            if (lastSeen === null || data.latestId > lastSeen) {
+                lastSeen = data.latestId;
+                try { sessionStorage.setItem(SEEN_KEY, String(lastSeen)); } catch (ignore) { /* storage unavailable */ }
+            }
+        };
+
+        var request = function (url, body) {
+            var options = {
+                method: body ? 'POST' : 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' }
+            };
+            if (body) {
+                options.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+                options.body = body;
+            }
+            return fetch(url, options).then(function (r) {
+                if (r.status === 401) { stopped = true; return null; } // logged out: stop polling
+                var type = r.headers.get('Content-Type') || '';
+                if (!r.ok || type.indexOf('application/json') === -1) return null;
+                return r.json();
+            }).then(function (data) {
+                if (data) apply(data);
+                return data;
+            }).catch(function () { return null; /* network hiccup: try again at the next poll */ });
+        };
+        var poll = function () { if (!stopped) return request(notif.getAttribute('data-poll-url')); };
+
+        var openPanel = function (open) {
+            panel.hidden = !open;
+            bell.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) poll();
+        };
+        bell.addEventListener('click', function (e) {
+            e.preventDefault();
+            openPanel(panel.hidden);
+        });
+        document.addEventListener('click', function (e) {
+            if (!panel.hidden && !notif.contains(e.target)) openPanel(false);
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !panel.hidden) { openPanel(false); bell.focus(); }
+        });
+        if (readAll) {
+            readAll.addEventListener('click', function () {
+                var token = csrfMeta ? csrfMeta.getAttribute('content') : '';
+                request(notif.getAttribute('data-read-all-url'), 'csrfToken=' + encodeURIComponent(token));
+            });
+        }
+
+        poll();
+        setInterval(function () { if (!document.hidden) poll(); }, POLL_MS);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+    }
 })();

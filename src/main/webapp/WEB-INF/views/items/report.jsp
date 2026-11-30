@@ -5,20 +5,19 @@
 <c:set var="activeNav" value="${isEdit ? 'my-reports' : (isLost ? 'report-lost' : 'report-found')}"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 
-<div class="container container--narrow">
-    <div class="page-head">
+<div class="container">
+    <div class="page-head report-head ${isLost ? 'report-head--lost' : 'report-head--found'}">
+        <span class="report-head__icon" aria-hidden="true"><ui:icon name="${isLost ? 'help' : 'package'}" size="26"/></span>
         <div>
-            <p class="eyebrow">${isEdit ? 'Report #' += editing.id : 'New report'}</p>
-            <h1 data-type-title data-lost="Report a lost item" data-found="Report a found item">${pageTitle}</h1>
+            <p class="eyebrow">${isEdit ? 'Report #' += editing.id : (isLost ? 'New lost report' : 'New found report')}</p>
+            <h1>${pageTitle}</h1>
             <c:choose>
                 <c:when test="${isEdit}">
                     <p class="muted">Add the missing details or update your handover declaration. Only you can edit this report,
                         until the Lost &amp; Found office confirms it has received the item.</p>
                 </c:when>
                 <c:otherwise>
-                    <p class="muted" data-type-hint
-                       data-lost="Tell us what you lost. The more detail you give, the better the matching works."
-                       data-found="Thank you for helping! Describe what you found and hand it in to the Lost & Found / Administration office.">
+                    <p class="muted">
                         ${isLost ? 'Tell us what you lost. The more detail you give, the better the matching works.'
                                  : 'Thank you for helping! Describe what you found and hand it in to the Lost &amp; Found / Administration office.'}
                     </p>
@@ -37,25 +36,9 @@
         <ui:csrf/>
         <c:if test="${isEdit}"><input type="hidden" name="id" value="${editing.id}"></c:if>
 
-        <c:choose>
-            <c:when test="${isEdit}">
-                <input type="hidden" name="type" value="FOUND" data-fixed-type>
-            </c:when>
-            <c:otherwise>
-                <section class="card form-section">
-                    <div class="type-switch" role="radiogroup" aria-label="Report type">
-                        <label class="type-switch__option type-switch__option--lost">
-                            <input type="radio" name="type" value="LOST" ${isLost ? 'checked' : ''}>
-                            <span><ui:icon name="help" size="20"/> <b>I lost something</b><small>Looking for my item</small></span>
-                        </label>
-                        <label class="type-switch__option type-switch__option--found">
-                            <input type="radio" name="type" value="FOUND" ${isLost ? '' : 'checked'}>
-                            <span><ui:icon name="package" size="20"/> <b>I found something</b><small>Want to return it</small></span>
-                        </label>
-                    </div>
-                </section>
-            </c:otherwise>
-        </c:choose>
+        <%-- The report type comes from the page (Report Lost / Report Found in the navigation),
+             so there is no Lost/Found choice inside the form. The server still validates it. --%>
+        <input type="hidden" name="type" value="${isEdit ? 'FOUND' : (isLost ? 'LOST' : 'FOUND')}" data-fixed-type>
 
         <section class="card form-section">
             <h2 class="form-section__title"><span class="form-section__num">1</span> What is it?</h2>
@@ -235,6 +218,10 @@
             </div>
         </section>
 
+        <p class="field__hint form-foot" data-show-for="FOUND" ${isLost ? 'hidden' : ''}>
+            <b>Publish as incomplete</b> needs only the item name, category, colour, location and date. It appears in Browse
+            with an "incomplete" label, and joins matching once its description is added.
+        </p>
         <div class="form-actions form-actions--sticky">
             <a href="${ctx}${isEdit ? '/item?id=' += editing.id : '/dashboard'}" class="btn btn--ghost">Cancel</a>
             <%-- The complete-report button comes first in the page, so pressing Enter in a field uses it
@@ -248,10 +235,6 @@
                 <ui:icon name="clock" size="16"/> ${isEdit ? 'Save, still incomplete' : 'Publish as incomplete'}
             </button>
         </div>
-        <p class="field__hint form-foot" data-show-for="FOUND" ${isLost ? 'hidden' : ''}>
-            <b>Publish as incomplete</b> needs only the item name, category, colour, location and date. It appears in Browse
-            with an "incomplete" label, and joins matching once its description is added.
-        </p>
     </form>
 </div>
 

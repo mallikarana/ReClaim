@@ -7,11 +7,11 @@
     <div class="page-head"><div><p class="eyebrow">Admin module · Claim #${claim.id}</p>
         <h1>Claim on "<c:out value="${item.title}"/>"</h1>
         <p><span class="badge badge--claim-${claim.status}">${claim.status.label}</span> <span class="muted small">submitted ${claim.createdAtFormatted}</span></p></div></div>
-    <%@ include file="/WEB-INF/views/admin/nav.jspf" %>
 
-    <div class="admin-columns">
-        <article class="card admin-panel">
-            <h2>Level 1 · The found item</h2>
+    <%-- One card per verification level, reviewed top to bottom: Level 1 -> Level 2 -> Level 3 --%>
+    <div class="claim-levels">
+        <article class="card admin-panel claim-level">
+            <h2><span class="claim-level__num">1</span> Level 1 · The found item</h2>
             <c:if test="${item.hasImage}"><img class="admin-photo" src="${ctx}/uploads/${item.imagePath}" alt="Photo of the found item"></c:if>
             <p><b><a href="${ctx}/admin/item?id=${item.id}">#${item.id} <c:out value="${item.title}"/></a></b><br>
                 <span class="small">${item.category.label} · ${item.colour.label} · <c:out value="${item.locationDisplay}"/> · ${item.incidentDateFormatted}
@@ -30,8 +30,8 @@
             </c:if>
         </article>
 
-        <article class="card admin-panel">
-            <h2>Level 2 · Private identifying information</h2>
+        <article class="card admin-panel claim-level">
+            <h2><span class="claim-level__num">2</span> Level 2 · Private identifying information</h2>
             <p class="small muted"><ui:icon name="lock" size="13"/> Administrators only. Compare it with the physical item.</p>
             <h3>Claimant</h3>
             <p><c:out value="${claimant.fullName}"/><br><span class="small muted"><c:out value="${claimant.email}"/>
@@ -49,8 +49,10 @@
                     <p><c:out value="${empty lostPrivateDetails ? 'None given.' : lostPrivateDetails}"/></p>
                 </div>
             </c:if>
+        </article>
 
-            <h2>Level 3 · Physical verification at the office</h2>
+        <article class="card admin-panel claim-level">
+            <h2><span class="claim-level__num">3</span> Level 3 · Physical verification at the office</h2>
             <c:if test="${not empty claim.decidedAt}">
                 <p class="small">Decided by <c:out value="${claim.decidedByName}"/> on ${claim.decidedAtFormatted}:<br>
                     <c:out value="${claim.decisionNote}"/>

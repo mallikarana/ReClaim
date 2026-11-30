@@ -41,5 +41,10 @@
 <c:when test="${name == 'eye'}"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></c:when>
 <c:when test="${name == 'grid'}"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></c:when>
 <c:when test="${name == 'layers'}"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></c:when>
+<c:when test="${name == 'bell'}"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></c:when>
+<c:when test="${name == 'clipboard'}"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></c:when>
+<c:when test="${name == 'users'}"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></c:when>
+<c:when test="${name == 'activity'}"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></c:when>
+<c:when test="${name == 'check-all'}"><polyline points="20 6 9 17 4 12"/></c:when>
 <c:otherwise><circle cx="12" cy="12" r="10"/></c:otherwise>
 </c:choose></svg>

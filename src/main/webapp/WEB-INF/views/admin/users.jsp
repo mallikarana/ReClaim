@@ -6,7 +6,6 @@
 <div class="container">
     <div class="page-head"><div><p class="eyebrow">Admin module</p><h1>User accounts</h1>
         <p class="muted">A deactivated account is logged out at once and cannot log in. Its reports stay visible.</p></div></div>
-    <%@ include file="/WEB-INF/views/admin/nav.jspf" %>
 
     <div class="card table-wrap"><table class="table">
         <thead><tr><th>Name</th><th>Email</th><th>Type</th><th>Role</th><th>Joined</th><th>Last login</th><th>Account</th></tr></thead>
